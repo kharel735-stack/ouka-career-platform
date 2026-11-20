@@ -314,13 +314,15 @@
     { code: "care", words: ["介護", "care giver", "caregiver", "care work", "caretaker", "nursing home", "old age home", "care home", "elderly"] },
     { code: "hospital", words: ["病院", "hospital", "clinic", "medical", "診療所"] },  /* 「受付」は職種であって職場ではないので入れない */
     { code: "restaurant", words: ["レストラン", "restaurant", "cafe", "café", "hotel", "ホテル", "kitchen", "waiter", "waitress", "cook", "chef", "厨房", "調理"] },
-    { code: "school", words: ["学校", "school", "teacher", "教師", "講師", "教員"] },
+    { code: "school", words: ["teacher", "teaching", "tutor", "教師", "講師", "教員"] },  /* 「school」「学校」だけでは入れない＝学歴欄・学校名で「生徒は何人？」という先生向けの質問が出ていた（2026-11-19） */
     { code: "agriculture", words: ["農業", "agriculture", "farm", "farming", "farmer", "畑"] },
     { code: "other", words: ["建設", "construction", "factory", "工場", "driver", "運転", "shop", "store", "security", "警備", "sales", "営業"] }
   ];
   var NO_WORK_WORDS = ["職歴なし", "no work experience", "no experience", "fresher", "未経験"];
   var WORK_HEAD = /(work\s*experience|employment|職歴|勤務|経歴|experience)/i;
   var OTHER_HEAD = /(education|学歴|qualification|資格|language|skill|training|certificate|personal|reference|hobby|address|contact)/i;
+  var EDU_LINE = /(school|college|university|campus|bachelor|diploma|\bSEE\b|\bSLC\b|\+2|学校|大学|高校|学歴)/i;
+  var TEACH_WORD = /(teacher|teaching|tutor|教師|講師|教員)/i;
   var CERT_LINE = /(jft|jlpt|\bn[1-5]\b|skill\s*(evaluation\s*)?test|技能測定|介護技能|介護日本語|試験|passed|合格|certificate)/i;
 
   function resumeLines(text) {
@@ -338,7 +340,8 @@
       if (inWork) out.push(l);
     });
     if (sawHead && out.length) return { lines: out, section: true };
-    return { lines: lines.filter(function (l) { return !CERT_LINE.test(l); }), section: false };
+    /* 職歴の見出しが無い時：資格の行に加え、学歴の行（学校名・大学など）も除く。先生の職歴は teacher 等の語が同じ行にあれば残す */
+    return { lines: lines.filter(function (l) { return !CERT_LINE.test(l) && !(EDU_LINE.test(l) && !TEACH_WORD.test(l)); }), section: false };
   }
 
   function parseResume(text) {
@@ -351,6 +354,14 @@
     if (!name) {
       for (var j = 0; j < Math.min(lines.length, 8) && !name; j++) {
         if (/^[A-Z][A-Z .'-]{4,40}$/.test(lines[j])) name = lines[j].replace(/\s+/g, " ").trim();
+      }
+    }
+    var job = "";
+    for (var k = 0; k < lines.length && !job; k++) {
+      var jm = lines[k].match(/(?:position\s*applied(?:\s*for)?|applying\s*for|applied\s*for|desired\s*(?:job|position)|希望職種|応募職種)\s*[:：]\s*(.+)$/i);
+      if (jm) {
+        var jt = jm[1].trim();
+        job = /care|介護/i.test(jt) ? "介護" : /agri|farm|農/i.test(jt) ? "農業" : /construct|建設/i.test(jt) ? "建設" : jt.slice(0, 20);
       }
     }
     var noWork = NO_WORK_WORDS.filter(function (w) { return String(text).toLowerCase().indexOf(w.toLowerCase()) >= 0; });
@@ -383,7 +394,7 @@
     if (/(現在|present|current|now|〜現在)/i.test(low)) ended = false;
     else if (/(until|まで|退職|辞め|to\s*20\d\d)/i.test(low)) ended = true;
     return {
-      name: name, works: works, work_place: place,
+      name: name, job: job, works: works, work_place: place,
       japanese_cert: jp.slice(0, 2).join(" / "), ssw_cert: ssw.slice(0, 2).join(" / "),
       work_ended: ended === false ? "no" : ended === true ? "yes" : "",
       evidence: found, from_section: ws.section, lines: lines.length
@@ -989,6 +1000,7 @@
         { key: "drill", label: "問題", note: "ドリル・小テスト。問題バンクから出す" },
         { key: "media", label: "動画・音声", note: "動画学習シートとシャドーイング用の音声" },
         { key: "emergency", label: "緊急のとき", note: "119・110・#9910などの番号と、電話で言うこと" },
+        { key: "interview", nopf: 1, label: "面接の れんしゅう", note: "面接の質問ごとに、こたえ方が3つ（フランク・きっちり・むずかしい）。ならべかえ・自分の答え・面接ごっこ" },
         { key: "speak", label: "声・動画で出す", note: "発音を録音する／はっぴょうの動画を出す" },
         { key: "submit", label: "提出", note: "宿題・作文・録音の提出口" },
         { key: "history", label: "学習履歴", note: "いつ何を勉強したかの記録" },
@@ -1059,7 +1071,7 @@
           (liveN ? '<p class="pf-stat">' + (currentField().code ? esc(currentField().label) + "コース" : "コース未選択") + "　／　教材 Day1〜" + dayCount() + "　／　今日＝Day " + currentDay() + "</p>"
             : '<p class="pf-stat pf-empty">入口だけ（中身はこれから）</p>') +
           '<div class="pf-links pf-small">' +
-          h.items.map(function (it) {
+          h.items.filter(function (it) { return !it.nopf; }).map(function (it) {   /* nopf＝入口（OUKA PLATFORM）には出さない（入口が 1画面に 収まらなくなる）。生徒の画面からは 入れる */
             var live = LIVE[k + "/" + it.key] && hasData;
             return '<a class="btn' + (live ? "" : " btn-soon") + '" href="#/' + k + "/" + it.key + '">' + esc(it.label) + (live ? "" : "<small>準備中</small>") + "</a>";
           }).join("") +
@@ -1156,7 +1168,8 @@
     chart: '<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 15l4-4 3 3 5-6"/>',
     alert: '<path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.5v.1"/>',
     heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
-    chevron: '<path d="M9 5l7 7-7 7"/>'
+    chevron: '<path d="M9 5l7 7-7 7"/>',
+    chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/>'
   };
   function svgIcon(name) {
     return '<svg class="ic" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (SVG_ICONS[name] || "") + "</svg>";
@@ -1215,11 +1228,13 @@
     { icon: "book", title: "今日の 勉強", sub: "宿題・教材・問題・動画", keys: ["homework", "today", "drill", "media", "study"] },
     { icon: "mic", title: "出す", sub: "声・動画・提出", keys: ["speak", "submit"] },
     { icon: "heart", title: "マナーと日本の文化", sub: "ゴミ・交通・近所・まち・職場", manners: true, keys: [] },
+    { icon: "chat", title: "面接の れんしゅう", sub: "こたえ方3つ・ならべかえ・面接ごっこ", direct: "#/student/interview", keys: [] },
     { icon: "chart", title: "記録", sub: "学習履歴・進捗", keys: ["history", "progress"] }
   ];
   function mannersData() { var m = (LESSONS && LESSONS.manners) || window.OUKA_MANNERS || null; return m && m.series && m.series.length ? m.series : null; }
   function studentItems(f) {
     if (f.manners) return mannersData() ? [1] : [];
+    if (f.direct) return ivpData() ? [1] : [];
     return f.keys.map(function (k) { return k === "study" ? { key: "study", label: "N5 → N1 の勉強", note: "ことば・ぶんぽう・日本のはなし・漢字（第1巻 N5前半）" } : HUBS.student.items.filter(function (x) { return x.key === k; })[0]; })
       .filter(function (x) { return x && LIVE["student/" + x.key] && LESSONS; });
   }
@@ -1231,7 +1246,7 @@
     headName.textContent = HUBS.student.title;
     var rows = STUDENT_FOLDERS.map(function (f, i) {
       var n = studentItems(f).length;
-      return n ? studentRow("#/student/folder/" + i, f.icon, esc(f.title), esc(f.sub)) : "";
+      return n ? studentRow(f.direct || "#/student/folder/" + i, f.icon, esc(f.title), esc(f.sub)) : "";
     }).join("") + studentRow("#/student/emergency", "alert", "緊急のとき", "119・110・#9910");
     view.innerHTML = '<section class="home"><div class="home-head"><h1>' + esc(HUBS.student.title) + "</h1>" +
       ((window.OUKA_ONLINE && !window.OUKA_ONLINE.can.teacher) ? "" : '<div class="tools"><a class="btn btn-primary" href="#/">OUKA PLATFORM へ</a></div>') +
@@ -1337,7 +1352,7 @@
       '<span class="media-title">' + esc(m.title) + "</span>" +
       '<span class="media-meta">' + esc(m.org) + "　／　" + esc(m.lang) + "</span></a>";
   }
-  var LIVE = { "student/kana": 1, "student/kaki": 1, "teacher/guide": 1, "teacher/assign": 1, "nepali/learn": 1, "nepali/home": 1, "nepali/words": 1, "nepali/quiz": 1, "nepali/kaki": 1, "nepali/nazoru": 1, "student/start": 1, "student/ai": 1, "teacher/report": 1, "teacher/today": 1, "teacher/materials": 1, "student/today": 1, "student/drill": 1, "student/more": 1, "student/homework": 1,
+  var LIVE = { "student/interview": 1, "student/kana": 1, "student/kaki": 1, "teacher/guide": 1, "teacher/assign": 1, "nepali/learn": 1, "nepali/home": 1, "nepali/words": 1, "nepali/quiz": 1, "nepali/kaki": 1, "nepali/nazoru": 1, "student/start": 1, "student/ai": 1, "teacher/report": 1, "teacher/today": 1, "teacher/materials": 1, "student/today": 1, "student/drill": 1, "student/more": 1, "student/kaigo": 1, "student/kensetsu": 1, "student/homework": 1,
     "student/media": 1, "student/emergency": 1, "student/submit": 1, "student/speak": 1, "teacher/inbox": 1,
     "teacher/study": 1, "student/study": 1, "student/history": 1, "teacher/grade": 1, "teacher/photos": 1, "teacher/voices": 1, "teacher/nepali": 1, "nepali/qa": 1, "nepali/check": 1, "nepali/practice": 1, "student/folder": 1, "student/manners": 1, "student/mannersitem": 1, "nepali/folder": 1, "nepali/pack": 1, "nepali/ask": 1, "teacher/nepali_qa": 1, "teacher/nepali_answer": 1 };
   var MAT_BASE = "materials/";
@@ -3030,6 +3045,74 @@
     }); });
     return rows ? '<h2 class="sec-h">' + (en ? "Our videos (Ouka)" : "桜花の動画") + '</h2><div class="cand-grid">' + rows + "</div>" : "";
   }
+  /* 授業の動画（さくら先生・O1〜O10＋Day1〜128）＝ai_lesson/jugyo/ に mp4 がある物だけ出す。この Mac 版のみ（オンラインへは未公開） */
+  /* 動画を見た記録＝この端末の中だけ。8割まで再生したら「見た」。早送りで飛ばした分は数えない（連続再生の位置で見る） */
+  var WATCH_KEY = "ouka_watch_v1";
+  function watchMap() { return readJSON(WATCH_KEY, {}); }
+  function watchDone(id) { var w = watchMap()[id]; return !!(w && w.done); }
+  function watchMark(id, done, pct) {
+    var m = watchMap(), w = m[id] || {};
+    if (done && !w.done) { w.done = new Date().toISOString(); }
+    w.pct = Math.max(w.pct || 0, Math.round(pct || 0));
+    m[id] = w; writeJSON(WATCH_KEY, m);
+    return w;
+  }
+  function onVideoTime(ev) {
+    var v = ev.target;
+    if (!v || v.tagName !== "VIDEO" || !v.getAttribute("data-wid") || !(v.duration > 0)) return;
+    var id = v.getAttribute("data-wid");
+    /* 先へ飛ばしたら その点は数えない：前回の位置から2秒以内で進んだ時だけ「見た量」に足す */
+    var last = parseFloat(v.getAttribute("data-last") || "0"), cur = v.currentTime, seen = parseFloat(v.getAttribute("data-seen") || "0");
+    if (cur >= last && cur - last <= 2) seen += cur - last;
+    v.setAttribute("data-last", String(cur)); v.setAttribute("data-seen", String(seen));
+    var pct = Math.min(100, seen / v.duration * 100);
+    if (ev.type === "ended" || pct >= 80) {
+      if (!watchDone(id)) { watchMark(id, true, pct); var el = document.getElementById("watchMsg"); if (el) el.textContent = "✔ 見ました"; }
+    }
+  }
+  document.addEventListener("timeupdate", onVideoTime, true);
+  document.addEventListener("ended", onVideoTime, true);
+  function watchProgress(n) {
+    var late = [], ok = 0, have = 0;
+    for (var d = 1; d <= n; d++) { have++; if (watchDone("Day" + ("00" + d).slice(-3))) ok++; else late.push(d); }
+    var oDone = 0, oLate = [];
+    for (var k = 1; k <= 10; k++) { if (watchDone("O" + (k < 10 ? "0" : "") + k)) oDone++; else oLate.push(k); }
+    var chips = late.slice(-14).map(function (d) { return '<a class="btn btn-sm" href="#/student/media/' + d + '">Day' + d + "</a>"; }).join(" ");
+    var student = studentName();
+    return '<div class="box" style="border-left:6px solid ' + (late.length ? "#C8362B" : "#2e7d32") + '"><b>動画の すすみ ' + (student ? "（" + esc(student) + "）" : "") + "</b><br>" +
+      "Day1〜" + n + "：見た " + ok + " ／ <b>まだ " + late.length + "本</b>" + (late.length > 14 ? "（新しい14本だけ表示）" : "") + "<br>" +
+      "オリエン O1〜O10：見た " + oDone + " ／ まだ " + oLate.length + "本" +
+      (chips ? '<div style="margin-top:6px">まだの日：' + chips + "</div>" : '<div class="muted small" style="margin-top:6px">今日までの動画は ぜんぶ 見ました。</div>') +
+      '<p class="muted small">動画を8割まで 通して見ると「見た」になります（早送りで飛ばした分は数えません）。この端末の中だけの記録です。</p></div>';
+  }
+  function jugyoVideos(n) {
+    var did = "Day" + ("00" + n).slice(-3);
+    function box(title, file, wid) {
+      return '<div class="box"><b>' + esc(title) + '</b>　<span id="watchMsg" class="muted small">' + (watchDone(wid) ? "✔ 見ました" : "まだ") + "</span><br>" +
+        '<video controls preload="none" playsinline data-wid="' + wid + '" style="width:100%;max-width:720px;margin-top:6px" ' +
+        'src="ai_lesson/jugyo/' + file + '" onerror="this.outerHTML=\'<span class=&quot;muted small&quot;>この動画はまだありません</span>\'"></video></div>';
+    }
+    var o = "";
+    for (var k = 1; k <= 10; k++) {
+      var kk = (k < 10 ? "0" : "") + k;
+      o += '<a class="btn" onclick="var v=document.getElementById(\'jgO\');v.setAttribute(\'data-wid\',\'O' + kk + '\');v.setAttribute(\'data-last\',\'0\');v.setAttribute(\'data-seen\',\'0\');v.src=\'ai_lesson/jugyo/O' + kk + '.mp4\';v.play()">O' + k + (watchDone("O" + kk) ? " ✔" : "") + "</a> ";
+    }
+    return '<h2 class="sec-h">さくら先生の授業動画</h2>' + watchProgress(n) +
+      box("今日の授業（Day " + n + "）", did + ".mp4", did) +
+      '<div class="box"><b>ひらがなオリエンテーション（O1〜O10）</b><div style="margin:6px 0">' + o + "</div>" +
+      '<video id="jgO" controls preload="none" playsinline data-wid="O01" style="width:100%;max-width:720px" src="ai_lesson/jugyo/O01.mp4"></video></div>';
+  }
+  /* 桜花が作った動画（JFT形式5問 J01〜J10）＝教材一覧の「生徒用」の動画を、動画の画面にも出す */
+  function madeVideos() {
+    var rows = [];
+    MEX.groups.forEach(function (g) { g.items.forEach(function (m) { if (m.for === "student" && /\.mp4$/i.test(m.file)) rows.push(m); }); });
+    if (!rows.length) return "";
+    return '<h2 class="sec-h">桜花の動画（JFT形式 5問ずつ）</h2><div class="box">' + rows.map(function (m) {
+      var wid = m.file.replace(/_.*$/, "");
+      return '<div style="margin-bottom:10px"><b>' + esc(m.title.replace(/^▶\s*/, "")) + "</b>　" + (watchDone(wid) ? "✔ 見ました" : '<span class="muted small">まだ</span>') +
+        '<br><video controls preload="none" playsinline data-wid="' + esc(wid) + '" style="width:100%;max-width:560px;margin-top:4px" src="' + MAT_BASE + encodeURIComponent(m.file) + '"></video></div>';
+    }).join("") + "</div>";
+  }
   function renderStudentMedia(n) {
     if (!LESSONS) return noLessons();
     n = n || currentDay();
@@ -3046,6 +3129,7 @@
     view.innerHTML = '<section class="lesson">' + dayNav("student", "media", n) + fieldPicker() +
       '<div class="lesson-head"><h1>動画' + (f.code ? "　<small>" + esc(f.label) + "コース</small>" : "") + "</h1></div>" +
       (f.code ? "" : needField("この下の動画")) +
+      jugyoVideos(n) + madeVideos() +
       (dayVideo ? '<div class="box"><b>今日（Day ' + n + "）の動画</b>　" +
         '<a target="_blank" rel="noopener" href="' + esc(dayVideo.url) + '">' + esc(dayVideo.title) + "</a></div>" : "") +
       (ready.length ? '<h2 class="sec-h">押したらすぐ見られる（' + esc(f.label) + "）</h2><div class=\"video-grid\">" + ready.map(videoCard).join("") + "</div>" : "") +
@@ -3072,7 +3156,14 @@
       (f.code
         ? '<h2 class="sec-h">' + esc(f.label) + "の教材（テキスト・学習サイト）</h2>" +
           (f.media && f.media.length ? '<div class="media-grid">' + f.media.map(mediaCard).join("") + "</div>"
-            : '<div class="box">この分野の教材リンクはまだ入れていません。</div>')
+            : '<div class="box">この分野の教材リンクはまだ入れていません。</div>') +
+          (f.code === "kaigo" ? '<div class="start-btns"><a class="btn btn-primary btn-xl" href="#/student/kaigo">介護の学習（要点・ことば・問題）</a></div>' : "") +
+          (f.code === "kensetsu" ? '<div class="start-btns"><a class="btn btn-primary btn-xl" href="#/student/kensetsu">建設の試験対策（要点・模擬試験）</a></div>' : "") +
+          (f.path ? '<h2 class="sec-h">介護福祉士までの道のり（確認日 ' + esc(f.path.confirmed) + '）</h2><ol class="steps-ol">' +
+            f.path.steps.map(function (x) { return "<li><b>" + esc(x.t) + "</b><br>" + esc(x.d) + "</li>"; }).join("") + "</ol>" +
+            '<div class="box">' + f.path.notes.map(function (x) { return "<p class=\"small\">" + esc(x) + "</p>"; }).join("") + "</div>" +
+            '<div class="media-grid">' + f.path.links.map(function (l) {
+              return '<a class="btn" target="_blank" rel="noopener" href="' + esc(l.url) + '">' + esc(l.title) + "</a>"; }).join("") + "</div>" : "")
         : fieldList().map(function (x) {
             return '<h2 class="sec-h">' + esc(x.label) + "の教材（テキスト・学習サイト）</h2>" +
               (x.media.length ? '<div class="media-grid">' + x.media.map(mediaCard).join("") + "</div>" : '<div class="box">まだありません。</div>');
@@ -3137,6 +3228,7 @@
     }).join("");
     view.innerHTML = '<section class="q-screen drill">' + dayNav("student", "drill", n) +
       (DREX.groups.length ? '<p class="small drill-more"><a href="#/student/more">もっと問題（試作）→</a></p>' : "") +
+      '<p class="small drill-more"><a href="#/student/kensetsu">建設の試験対策（要点・模擬試験）→</a></p>' +
       (hidden ? '<p class="muted small drill-note">建設の問題 ' + hidden + "問は" + esc(currentField().label) + "コースでは出していません。</p>" : "") +
       '<div class="q-top"><span class="q-count" id="drillCount">' + (quiz.idx + 1) + " / " + ids.length + "</span>" +
       '<span class="q-cat">' + esc(srcOf[id] || p.bank + "／" + p.category) + "</span>" +
@@ -3159,6 +3251,282 @@
       return { i: i + 1, g: g, ok: ok };
     });
   }
+  /* 介護の学習ページ（章の要点＋語彙リスト）。中身＝data/kaigo_study.js（_tools/kaigo_q/学習ページを作る.py） */
+  function renderKaigoStudy(n, sub) {
+    var KS = window.OUKA_KAIGO_STUDY;
+    if (!KS) return noLessons();
+    var CHAP_GROUP = { c1: "介護の基本", c2: "介護の基本", c3: "介護の基本", c4: "こころとからだのしくみ", c5: "こころとからだのしくみ", c6: "こころとからだのしくみ", c7: "コミュニケーション技術", c8: "コミュニケーション技術", c9: "生活支援技術", c10: "生活支援技術", c11: "生活支援技術", c12: "生活支援技術", c13: "生活支援技術" };
+    function groupLink(cid) {
+      var t = "介護：" + CHAP_GROUP[cid], gi = -1;
+      DREX.groups.forEach(function (g, i) { if (g.title === t) gi = i + 1; });
+      return gi > 0 ? '<a class="btn btn-primary" href="#/student/more/' + gi + '">この 部の 問題を とく</a>' : "";
+    }
+    var note = '<div class="warn small">桜花が 学習テキスト（日本介護福祉士会／厚生労働省の補助事業）の 範囲を やさしい 日本語に まとめた 試作です。状態＝レビュー中（介護の 経験が ある 人の 確認前）。試験の 合格や 就職を 約束する ものでは ありません。</div>';
+    if (sub === "plan") {
+      headName.textContent = "生徒／介護／128日の計画";
+      var PL = KS.plan || [];
+      view.innerHTML = '<section class="lesson"><div class="lesson-head"><h1>介護の 128日の 計画</h1><span class="chip">試作</span></div>' + note +
+        '<div class="warn small">この 計画だけで 合格は 約束できません。特定技能「介護」は 日本語（JFT か N4）と 介護技能と 介護の日本語の 3つに 合格が 必要です。</div>' +
+        '<table class="kv">' + PL.map(function (p) {
+          var d = p.from === p.to ? "Day" + p.from : "Day" + p.from + "〜" + p.to;
+          var lnk = p.chapter ? '<a href="#/student/kaigo/' + p.chapter + '">章' + p.chapter + "</a>" : (p.kind === "vocab" ? '<a href="#/student/kaigo/0/vocab">ことば</a>' : "");
+          return "<tr><td><b>" + d + "</b></td><td>" + esc(p.title) + "</td><td>" + lnk + "</td></tr>";
+        }).join("") + '</table><div class="start-btns"><a class="btn" href="#/student/kaigo">← 介護の 学習</a></div></section>';
+      return;
+    }
+    if (sub === "vocab") {
+      headName.textContent = "生徒／介護／ことば";
+      var cats = [], by = {};
+      KS.vocab.forEach(function (v) { if (!by[v.cat]) { by[v.cat] = []; cats.push(v.cat); } by[v.cat].push(v); });
+      view.innerHTML = '<section class="lesson"><div class="lesson-head"><h1>介護の ことば</h1><span class="chip">' + KS.vocab.length + "語</span></div>" + note +
+        cats.map(function (c) {
+          return '<h2 class="sec-h">' + esc(c) + "</h2><table class=\"kv\">" + by[c].map(function (v) {
+            return "<tr><td><b>" + esc(v.w) + '</b></td><td class="muted">' + esc(v.r) + "</td><td>" + esc(v.m) + "</td></tr>";
+          }).join("") + "</table>";
+        }).join("") + '<div class="start-btns"><a class="btn" href="#/student/kaigo">← 介護の 学習</a></div></section>';
+      return;
+    }
+    if (n) {
+      var c = KS.chapters[n - 1];
+      if (!c) { location.hash = "#/student/kaigo"; return; }
+      headName.textContent = "生徒／介護／" + c.title;
+      view.innerHTML = '<section class="lesson"><div class="lesson-head"><h1>' + esc(c.title) + '</h1><span class="chip">' + esc(c.part) + "</span></div>" + note +
+        '<p class="muted small">もとに した ところ：学習テキスト ' + esc(c.page) + "</p>" +
+        '<ol class="steps-ol">' + c.points.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ol>" +
+        '<div class="start-btns">' + groupLink("c" + n) +
+        (n > 1 ? '<a class="btn" href="#/student/kaigo/' + (n - 1) + '">← まえ</a>' : "") +
+        (n < KS.chapters.length ? '<a class="btn" href="#/student/kaigo/' + (n + 1) + '">つぎ →</a>' : "") +
+        '<a class="btn" href="#/student/kaigo">もくじ</a></div></section>';
+      return;
+    }
+    headName.textContent = "生徒／介護の学習";
+    var lastPart = "";
+    view.innerHTML = '<section class="lesson"><div class="lesson-head"><h1>介護の 学習</h1><span class="chip">試作</span></div>' + note +
+      '<p class="muted">読む → 問題を とく → ことばを 覚える、の 順番で 進めます。</p>' +
+      '<div class="start-btns"><a class="btn btn-xl" href="#/student/kaigo/0/plan">128日の 計画</a><a class="btn btn-primary btn-xl" href="#/student/kaigo/0/vocab">介護の ことば（' + KS.vocab.length + '語）</a></div>' +
+      KS.chapters.map(function (c, i) {
+        var h = c.part !== lastPart ? '<h2 class="sec-h">' + esc(c.part) + "</h2>" : "";
+        lastPart = c.part;
+        return h + '<a class="media-card" href="#/student/kaigo/' + (i + 1) + '"><span class="media-title">' + (i + 1) + "　" + esc(c.title) +
+          '</span><span class="media-meta">' + esc(c.page) + "</span></a>";
+      }).join("") + '<div class="start-btns"><a class="btn" href="#/student/more">問題へ</a><a class="btn" href="#/student/media">教材リンク</a></div></section>';
+  }
+
+  /* ===== 建設の試験対策（2026-11-17）＝学習ページ＋本番形式の模擬試験（学科30問・60分・65%）。
+   * 中身＝data/kensetsu_study.js。問題は 既存の問題（lessons.js＋drill_extra.js）の建設の カテゴリーから 出す＝新しく 書かない */
+  var KM_SECTIONS = [
+    { key: "jac", label: "JAC公式サンプル", n: 12, cats: ["JAC公式サンプル"] },
+    { key: "safe", label: "安全", n: 7, cats: ["朝礼・KY", "安全施工サイクル", "ヒューマンエラー", "安全標識", "重機災害", "熱中症", "保護具", "安全作業", "災害", "死亡災害", "安全装備", "怪我", "体調", "身体", "足場", "足場工事"] },
+    { key: "law", label: "法令・仕組み", n: 4, cats: ["法令", "労働安全衛生法", "労働基準法", "施工体制", "資格・講習", "制度", "雇用・能力", "キャリアアップ", "労災保険"] },
+    { key: "work", label: "施工（土木・建築）", n: 6, cats: ["施工知識", "土工事", "土工用語", "基礎用語", "工種", "土木", "建築", "鉄筋工事", "鉄骨工事", "杭工事", "舗装工事", "鉄筋コンクリート用語", "設備", "電気設備用語", "納まり用語", "墨出し", "寸法"] },
+    { key: "tool", label: "道具・機械・材料", n: 1, cats: ["電動工具", "手工具", "建設機械", "材料", "計測器", "工具"] },
+    { key: "word", label: "専門用語", n: 0, cats: ["専門用語", "用語"] }
+  ];
+  var KM_KEY = "ouka_kmock_v1", KM_MIN = 60, KM_PASS = 0.65;
+  var KM = null, KM_TIMER = 0;
+  function kmSectionOf(p) {
+    for (var i = 0; i < KM_SECTIONS.length; i++) if (KM_SECTIONS[i].cats.indexOf(p.category) >= 0) return KM_SECTIONS[i].key;
+    return "";
+  }
+  function kmPool() {
+    var by = {};
+    Object.keys(LESSONS.problems).forEach(function (id) {
+      var p = LESSONS.problems[id];
+      if (p.image || (p.format && !/択/.test(p.format))) return;           /* 画像・4択でない問題は 入れない */
+      var s = kmSectionOf(p);
+      if (s) (by[s] = by[s] || []).push(id);
+    });
+    return by;
+  }
+  function kmShuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function kmStart() {
+    var by = kmPool(), ids = [], rest = [];
+    KM_SECTIONS.forEach(function (s) {
+      var l = kmShuffle(by[s.key] || []);
+      ids = ids.concat(l.slice(0, s.n)); rest = rest.concat(l.slice(s.n));
+    });
+    var want = KM_SECTIONS.reduce(function (t, s) { return t + s.n; }, 0);
+    if (ids.length < want) ids = ids.concat(kmShuffle(rest).slice(0, want - ids.length));
+    ids = kmShuffle(ids);
+    KM = { ids: ids, idx: 0, picked: {}, start: Date.now(), fin: false };
+  }
+  function kmLeft() { return Math.max(0, KM_MIN * 60 - Math.floor((Date.now() - KM.start) / 1000)); }
+  function kmFmt(sec) { var m = Math.floor(sec / 60), s = sec % 60; return m + ":" + (s < 10 ? "0" : "") + s; }
+  function kmFinish() {
+    if (!KM || KM.fin) return;
+    KM.fin = true; KM.used = KM_MIN * 60 - kmLeft();
+    var ok = KM.ids.filter(function (id) { return KM.picked[id] === LESSONS.problems[id].answer; }).length;
+    var name = studentName();
+    if (name) {   /* 名前が あるときだけ この端末に 残す（先生には 届かない） */
+      var all = readJSON(KM_KEY, {}); var l = all[name] || [];
+      l.push({ t: Date.now(), ok: ok, total: KM.ids.length, sec: KM.used });
+      all[name] = l.slice(-30); writeJSON(KM_KEY, all);
+    }
+  }
+  function jacGroup(re) {
+    var gi = 0;
+    DREX.groups.forEach(function (g, i) { if ((re || /JAC公式サンプル/).test(g.title)) gi = i + 1; });
+    return gi;
+  }
+  function renderKensetsuStudy(n, sub) {
+    var KS = window.OUKA_KENSETSU_STUDY;
+    if (!KS || !LESSONS) return noLessons();
+    var note = '<div class="warn small">桜花が 国の 試験の 範囲（国土交通省・JAC）に あわせて やさしい 日本語に まとめた 試作です。状態＝レビュー中。試験の 合格や 就職を 約束する ものでは ありません。かならず JAC の 公式テキスト・サンプル問題も 使って ください。</div>';
+    if (sub !== "mock") clearInterval(KM_TIMER);
+    if (sub === "mock") return renderKensetsuMock();
+    var kb = null;
+    KS.kubun.forEach(function (k) { if (k.code === sub) kb = k; });
+    if (kb) {
+      headName.textContent = "生徒／建設／" + kb.name;
+      view.innerHTML = '<section class="lesson"><div class="lesson-head"><h1>' + esc(kb.name) + '</h1><span class="chip">JAC 公式の 教材</span></div>' + note +
+        '<p class="muted">' + esc(kb.note) + "</p>" +
+        '<div class="warn small">ここの PDFは JAC（建設技能人材機構）の 公式サイトに あります。下の ボタンは 公式の ファイルを ひらきます。ネパール語は まず「勉強資料」から。</div>' +
+        '<h2 class="sec-h">この 区分の 教材</h2><div class="media-grid">' + KS.kubun_files.map(function (x) {
+          var f = x.f.replace(/\{c\}/g, kb.code);
+          return '<a class="media-card" target="_blank" rel="noopener" href="' + esc(KS.base + f) + '"><span class="media-title">' + esc(x.t) + '</span><span class="media-meta">' + esc(f) + "</span></a>";
+        }).join("") + "</div>" +
+        '<h2 class="sec-h">問題を とく（外部の 無料ドリル・非公式）</h2><div class="warn small">' + esc(KS.ext.note) + "</div>" +
+        '<div class="media-grid"><a class="media-card" target="_blank" rel="noopener" href="' + esc(KS.ext.drill1[kb.code]) + '"><span class="media-title">' + esc(kb.name) + ' 1号 問題ドリル（240問・解説つき）</span><span class="media-meta">zuttonihon.jp</span></a>' +
+        '<a class="media-card" target="_blank" rel="noopener" href="' + esc(KS.ext.quiz.u) + '"><span class="media-title">' + esc(KS.ext.quiz.t) + '</span><span class="media-meta">zuttonihon.jp</span></a>' +
+        '<a class="media-card" target="_blank" rel="noopener" href="' + esc(KS.ext2.base + KS.ext2.drill1[kb.code]) + '"><span class="media-title">' + esc(kb.name) + ' 1号 問題演習（スタディ ポータル）</span><span class="media-meta">sswjapanstudyportal.com</span></a></div>' +
+        '<div class="warn small">' + esc(KS.ext2.note) + "</div>" +
+        '<h2 class="sec-h">3つの 区分 ぜんぶ に 共通</h2><div class="media-grid">' + KS.common.map(function (x) {
+          return '<a class="media-card" target="_blank" rel="noopener" href="' + esc(KS.base + x.f) + '"><span class="media-title">' + esc(x.t) + '</span><span class="media-meta">' + esc(x.f) + "</span></a>";
+        }).join("") + "</div>" +
+        '<div class="start-btns"><a class="btn btn-primary" href="#/student/kensetsu/0/mock">模擬試験</a><a class="btn" href="#/student/kensetsu">← 建設の 試験対策</a></div></section>';
+      return;
+    }
+    if (sub === "apply") {
+      headName.textContent = "生徒／建設／申込みと お金";
+      view.innerHTML = '<section class="lesson"><div class="lesson-head"><h1>試験の 申込みと お金</h1><span class="chip">確認日 ' + esc(KS.apply.confirmed) + "</span></div>" +
+        '<table class="kv">' + KS.apply.rows.map(function (r) { return "<tr><td><b>" + esc(r[0]) + "</b></td><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table>" +
+        '<div class="warn small">' + esc(KS.apply.note) + "</div>" +
+        '<div class="media-grid">' + KS.apply_links.concat([KS.trial]).map(function (l) {
+          return '<a class="btn" target="_blank" rel="noopener" href="' + esc(l.u) + '">' + esc(l.t) + "</a>"; }).join("") + "</div>" +
+        '<div class="start-btns"><a class="btn" href="#/student/kensetsu">← 建設の 試験対策</a></div></section>';
+      return;
+    }
+    if (n) {
+      var c = KS.chapters[n - 1];
+      if (!c) { location.hash = "#/student/kensetsu"; return; }
+      headName.textContent = "生徒／建設／" + c.title;
+      view.innerHTML = '<section class="lesson"><div class="lesson-head"><h1>' + esc(c.title) + '</h1><span class="chip">' + esc(c.part) + "</span></div>" + note +
+        '<ol class="steps-ol">' + c.points.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ol>" +
+        '<div class="start-btns">' +
+        (n > 1 ? '<a class="btn" href="#/student/kensetsu/' + (n - 1) + '">← まえ</a>' : "") +
+        (n < KS.chapters.length ? '<a class="btn btn-primary" href="#/student/kensetsu/' + (n + 1) + '">つぎ →</a>' : "") +
+        '<a class="btn" href="#/student/kensetsu">もくじ</a><a class="btn" href="#/student/more">問題を とく</a></div></section>';
+      return;
+    }
+    headName.textContent = "生徒／建設の試験対策";
+    var lastPart = "", best = null, mine = readJSON(KM_KEY, {})[studentName()] || [];
+    mine.forEach(function (r) { if (!best || r.ok > best.ok) best = r; });
+    view.innerHTML = '<section class="lesson"><div class="lesson-head"><h1>建設の 試験対策</h1><span class="chip">試作</span></div>' + note +
+      '<h2 class="sec-h">試験の 形（国の 公式）</h2><table class="kv">' + KS.exam.rows.map(function (r) { return "<tr><td><b>" + esc(r[0]) + "</b></td><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table>" +
+      '<p class="muted small">' + esc(KS.exam.note) + "</p>" +
+      '<div class="start-btns"><button class="btn btn-primary btn-xl" data-act="km-start">本番と 同じ 模擬試験（30問・60分）</button></div>' +
+      (best ? '<p class="muted small">この 端末での ベスト：' + best.ok + " / " + best.total + "（" + mine.length + "回 うけた）</p>" : "") +
+      '<p class="muted">すすめ方：①章を 読む → ②公式サンプル問題を とく → ③模擬試験で 力だめし → ④まちがえた ところの 章を もう一度 読む。</p>' +
+      '<h2 class="sec-h">区分を えらぶ（JAC 公式の 教材・ネパール語あり）</h2><div class="media-grid">' + KS.kubun.map(function (k) {
+        return '<a class="media-card" href="#/student/kensetsu/0/' + k.code + '"><span class="media-title">' + esc(k.name) + '</span><span class="media-meta">' + esc(k.note) + "</span></a>";
+      }).join("") + "</div>" +
+      '<h2 class="sec-h">重機（建設機械）の 運転・施工は 別の 試験</h2><div class="warn small">' + esc(KS.other[0].note) + "</div>" +
+      '<div class="media-grid"><a class="media-card" target="_blank" rel="noopener" href="' + esc(KS.other[0].u) + '"><span class="media-title">' + esc(KS.other[0].t) + '</span><span class="media-meta">jemca.jp</span></a></div>' +
+      '<h2 class="sec-h">もっと 問題を とく（外部の 無料ドリル・非公式）</h2><div class="warn small">' + esc(KS.ext.note) + "</div>" +
+      '<div class="media-grid">' + KS.kubun.map(function (k) {
+        return '<a class="media-card" target="_blank" rel="noopener" href="' + esc(KS.ext.drill1[k.code]) + '"><span class="media-title">' + esc(k.name) + ' 1号 ドリル（240問）</span><span class="media-meta">zuttonihon.jp</span></a>';
+      }).join("") + '<a class="media-card" target="_blank" rel="noopener" href="' + esc(KS.ext.quiz.u) + '"><span class="media-title">' + esc(KS.ext.quiz.t) + '</span><span class="media-meta">zuttonihon.jp</span></a></div>' +
+      '<h2 class="sec-h">もっと 問題を とく その2（' + esc(KS.ext2.name) + '）</h2><div class="warn small">' + esc(KS.ext2.note) + "</div>" +
+      '<div class="media-grid">' + KS.kubun.map(function (k) {
+        return '<a class="media-card" target="_blank" rel="noopener" href="' + esc(KS.ext2.base + KS.ext2.drill1[k.code]) + '"><span class="media-title">' + esc(k.name) + ' 1号 問題演習</span><span class="media-meta">sswjapanstudyportal.com</span></a>';
+      }).join("") + KS.ext2.pages.map(function (x) {
+        return '<a class="media-card" target="_blank" rel="noopener" href="' + esc(KS.ext2.base + x.p) + '"><span class="media-title">' + esc(x.t) + '</span><span class="media-meta">sswjapanstudyportal.com</span></a>';
+      }).join("") + "</div>" +
+      '<div class="start-btns">' + (jacGroup(/やさしい 第1集/) ? '<a class="btn btn-primary btn-xl" href="#/student/more/' + jacGroup(/やさしい 第1集/) + '">まず これ：やさしい 20問（第1集）</a>' : "") + (jacGroup(/やさしい 第2集/) ? '<a class="btn btn-xl" href="#/student/more/' + jacGroup(/やさしい 第2集/) + '">つぎ：やさしい 20問（第2集・法令）</a>' : "") + (jacGroup() ? '<a class="btn btn-primary btn-xl" href="#/student/more/' + jacGroup() + '">公式サンプル問題（学科）を とく</a>' : "") +
+      '<a class="btn btn-xl" href="#/student/kensetsu/0/apply">申込み・お金・日程</a></div>' +
+      KS.chapters.map(function (c, i) {
+        var h = c.part !== lastPart ? '<h2 class="sec-h">' + esc(c.part) + "</h2>" : "";
+        lastPart = c.part;
+        return h + '<a class="media-card" href="#/student/kensetsu/' + (i + 1) + '"><span class="media-title">' + (i + 1) + "　" + esc(c.title) +
+          '</span><span class="media-meta">' + c.points.length + "こ</span></a>";
+      }).join("") +
+      '<h2 class="sec-h">公式の 教材（JAC）</h2><div class="media-grid">' + KS.links.map(function (l) {
+        return '<a class="btn" target="_blank" rel="noopener" href="' + esc(l.u) + '">' + esc(l.t) + "</a>"; }).join("") + "</div>" +
+      '<div class="start-btns"><a class="btn" href="#/student/more">問題（カテゴリーべつ）</a><a class="btn" href="#/student/media">動画・教材リンク</a></div></section>';
+  }
+  function renderKensetsuMock() {
+    headName.textContent = "生徒／建設／模擬試験";
+    if (!KM) {
+      view.innerHTML = '<section class="lesson"><div class="lesson-head"><h1>模擬試験（学科）</h1></div>' +
+        '<ul class="steps-ol"><li>30問・60分・4つから 1つ えらぶ。</li><li>本番と 同じで、とちゅうでは 答え合わせを しない。答えは あとで 変えられる。</li>' +
+        '<li>20問（約65%）以上で「合格の 目安」。おわったら 分野べつの 点と 解説が 出る。</li>' +
+        '<li>これは 練習です。本番の 合格を 約束する ものでは ありません。</li></ul>' +
+        '<div class="start-btns"><button class="btn btn-primary btn-xl" data-act="km-start">はじめる</button><a class="btn" href="#/student/kensetsu">もくじ</a></div></section>';
+      return;
+    }
+    if (!KM.fin && kmLeft() <= 0) kmFinish();
+    var ids = KM.ids;
+    if (KM.fin) {
+      clearInterval(KM_TIMER);
+      var ok = ids.filter(function (id) { return KM.picked[id] === LESSONS.problems[id].answer; }).length;
+      var need = Math.ceil(ids.length * KM_PASS), pass = ok >= need;
+      var rows = KM_SECTIONS.map(function (s) {
+        var l = ids.filter(function (id) { return kmSectionOf(LESSONS.problems[id]) === s.key; });
+        if (!l.length) return "";
+        var g = l.filter(function (id) { return KM.picked[id] === LESSONS.problems[id].answer; }).length, pc = Math.round(g * 100 / l.length);
+        return "<tr><td><b>" + esc(s.label) + "</b></td><td>" + g + " / " + l.length + "</td><td>" + pc + "%" + (pc < 65 ? "　← ここを もう一度 勉強" : "") + "</td></tr>";
+      }).join("");
+      var wrong = ids.filter(function (id) { return KM.picked[id] !== LESSONS.problems[id].answer; });
+      view.innerHTML = '<section class="lesson"><div class="big-card"><div class="big-k">模擬試験　おわり（' + kmFmt(KM.used) + ' で 終了）</div><div class="big-v">' + ok + " / " + ids.length + "</div></div>" +
+        '<div class="' + (pass ? "box" : "warn") + '"><b>' + (pass ? "合格の 目安に 届きました（" + need + "問以上）" : "あと " + (need - ok) + " 問で 合格の 目安（" + need + "問）") + "</b>　これは 練習の 点です。本番の 合格を 約束する ものでは ありません。</div>" +
+        '<h2 class="sec-h">分野べつ</h2><table class="kv">' + rows + "</table>" +
+        (wrong.length ? '<h2 class="sec-h">まちがえた 問題（' + wrong.length + "問）</h2>" + wrong.map(function (id) {
+          var p = LESSONS.problems[id], mine = KM.picked[id];
+          return '<div class="box"><b>' + esc(p.q) + "</b><br>" + (mine ? "あなた：" + esc(mine) : "あなた：（答えなし）") + "<br><b>正解：" + esc(p.answer) + "</b><br>" + esc(p.explain || "") + "</div>";
+        }).join("") : '<div class="box">ぜんぶ 正解！</div>') +
+        '<div class="start-btns"><button class="btn btn-primary btn-xl" data-act="km-again">もう一回（べつの 問題）</button><a class="btn btn-xl" href="#/student/kensetsu">もくじ</a></div></section>';
+      return;
+    }
+    var i = KM.idx, id = ids[i], p = LESSONS.problems[id], picked = KM.picked[id];
+    var choices = p.choices.map(function (c, k) {
+      return '<button class="choice' + (picked === c ? " ok" : "") + '" data-act="km-pick" data-i="' + k + '">' + esc(c) + "</button>";
+    }).join("");
+    var grid = ids.map(function (x, k) {
+      return '<button class="btn btn-sm' + (k === i ? " btn-primary" : "") + '" data-act="km-go" data-i="' + k + '">' + (k + 1) + (KM.picked[x] != null ? "●" : "") + "</button>";
+    }).join(" ");
+    var answered = ids.filter(function (x) { return KM.picked[x] != null; }).length;
+    view.innerHTML = '<section class="q-screen drill"><div class="q-top"><span class="q-count">' + (i + 1) + " / " + ids.length + '</span><span class="q-cat" id="kmTimer">のこり ' + kmFmt(kmLeft()) + "</span></div>" +
+      '<div class="q-text drill-q">' + esc(p.q) + "</div>" +
+      (p.hint_ne ? '<p class="muted drill-hint">' + esc(p.hint_ne) + "</p>" : "") +
+      '<div class="choices">' + choices + "</div>" +
+      '<div class="q-nav"><button class="btn btn-nav" data-act="km-prev"' + (i === 0 ? " disabled" : "") + ">← 前へ</button><div class='q-mid'></div>" +
+      '<button class="btn btn-primary btn-nav" data-act="km-next"' + (i === ids.length - 1 ? " disabled" : "") + ">次へ →</button></div>" +
+      '<p class="small" style="margin-top:12px">' + grid + "</p>" +
+      '<div class="start-btns"><button class="btn btn-xl" data-act="km-end">' + (answered < ids.length ? "答えて いない 問題が " + (ids.length - answered) + " こ ありますが 終わる" : "答え合わせ（終わる）") + "</button></div></section>";
+    clearInterval(KM_TIMER);
+    KM_TIMER = setInterval(function () {
+      var e = document.getElementById("kmTimer");
+      if (!e || !KM || KM.fin) { clearInterval(KM_TIMER); return; }
+      var l = kmLeft(); e.textContent = "のこり " + kmFmt(l);
+      if (l <= 0) { clearInterval(KM_TIMER); kmFinish(); render(); }
+    }, 1000);
+  }
+  function kmAct(act, el) {
+    if (act === "km-start" || act === "km-again") { kmStart(); go("#/student/kensetsu/0/mock"); render(); return true; }
+    if (!KM) return false;
+    var i = parseInt(el.getAttribute("data-i"), 10);
+    if (act === "km-pick") { KM.picked[KM.ids[KM.idx]] = LESSONS.problems[KM.ids[KM.idx]].choices[i]; render(); return true; }
+    if (act === "km-next") { KM.idx = Math.min(KM.ids.length - 1, KM.idx + 1); render(); return true; }
+    if (act === "km-prev") { KM.idx = Math.max(0, KM.idx - 1); render(); return true; }
+    if (act === "km-go") { KM.idx = i; render(); return true; }
+    if (act === "km-end") {
+      var left = KM.ids.filter(function (x) { return KM.picked[x] == null; }).length;
+      if (left && !window.confirm("答えて いない 問題が " + left + " こ あります。終わりますか？")) return true;
+      kmFinish(); render(); return true;
+    }
+    return false;
+  }
+
   function renderStudentMore(n) {
     if (!LESSONS || !DREX.groups.length) return noLessons();
     var all = moreGroups();
@@ -3458,7 +3826,7 @@
    * 声を流さず、字を読む時間だけ待って 進む。録音の場面は「心の中で 言って 次へ」にする（声は出せない前提）。
    * 記録の「言えた回数」には 数えない（言っていないので）。 */
   function aiMute() { return AI_MODE === "ne" && readJSON("ouka_ai_mute", false) === true; }
-  var AI_LANG_MARK = { ne: "नेपाली", en: "English", ja: "日本語" };
+  var AI_LANG_MARK = { ne: "नेपाली", en: "English", ja: "日本語", jb: "日本語 B" };
   function aiAudioEl() { if (!AI_AUDIO) { AI_AUDIO = new Audio(); AI_AUDIO.preload = "auto"; } return AI_AUDIO; }
   /* 声の並び（[[lang,text],…]）を 順に話す。話している所は 画面で 光る */
   function aiPlay(seg, then) {
@@ -3510,7 +3878,49 @@
     writeJSON(AI_KEY, all);
   }
   function aiBeat() { var sc = AIC.scenes[AIS.si]; return sc && sc.beats[AIS.bi]; }
-  function aiSegHtml(seg, en) {
+  /* 2026-11-10 代表「上から見た設計図。話すたびに そこに丸がついて、これが鳥居です」＝神社・お寺を 上から見た図。話している場所に 赤い丸 */
+var AI_MAPS = {
+  jinja: { img: "img/culture/map_jinja.jpg", vb: [540, 722], parts: [   /* 2026-11-10 写真風の 図（AIで 作成）＋ 名前と 丸を 重ねる */
+    { id: "honden", ja: "ほんでん", at: [[270, 62]], r: 44, lab: [270, 14, "middle"] },
+    { id: "haiden", ja: "はいでん", at: [[270, 195]], r: 70, lab: [270, 120, "middle"] },
+    { id: "saisen", ja: "さいせんばこ", at: [[270, 281]], r: 30, lab: [345, 276, "start"] },
+    { id: "komainu", ja: "こまいぬ", at: [[218, 406], [322, 406]], r: 38, lab: [150, 360, "middle"] },
+    { id: "temizu", ja: "てみずや", at: [[112, 410]], r: 52, lab: [112, 480, "middle"] },
+    { id: "sando", ja: "さんどう", at: [[270, 500]], r: 58, lab: [330, 520, "start"] },
+    { id: "torii", ja: "とりい", at: [[270, 622]], r: 62, lab: [345, 665, "start"] }
+  ] },
+  tera: { img: "img/culture/map_tera.jpg", vb: [540, 720], parts: [
+    { id: "hondo", ja: "ほんどう", at: [[270, 110]], r: 95, lab: [270, 24, "middle"] },
+    { id: "saisen", ja: "さいせんばこ", at: [[272, 197]], r: 30, lab: [340, 212, "start"] },
+    { id: "koro", ja: "こうろ", at: [[430, 310]], r: 52, lab: [430, 392, "middle"] },
+    { id: "temizu", ja: "てみずや", at: [[88, 292]], r: 62, lab: [88, 385, "middle"] },
+    { id: "sando", ja: "さんどう", at: [[270, 350]], r: 60, lab: [270, 452, "middle"] },
+    { id: "sanmon", ja: "さんもん", at: [[270, 560]], r: 100, lab: [270, 690, "middle"] }
+  ] }
+};
+function aiMapSvg(id, hl) {
+  var m = AI_MAPS[id]; if (!m) return "";
+  if (m.img) {
+    var q = '<svg class="ai-map" viewBox="0 0 ' + m.vb[0] + " " + m.vb[1] + '" role="img"><image href="' + m.img + '" width="' + m.vb[0] + '" height="' + m.vb[1] + '"/>';
+    m.parts.forEach(function (p) {
+      q += '<text class="ai-map-lab' + (hl === p.id ? " on" : "") + '" x="' + p.lab[0] + '" y="' + p.lab[1] + '" text-anchor="' + p.lab[2] + '">' + p.ja + "</text>";
+      if (hl === p.id) p.at.forEach(function (c) { q += '<circle class="ai-map-ring" cx="' + c[0] + '" cy="' + c[1] + '" r="' + p.r + '"/>'; });
+    });
+    return q + "</svg>";
+  }
+  var o = '<svg class="ai-map" viewBox="0 0 300 380" role="img"><rect width="300" height="380" rx="12" fill="#DDE8C8"/>';
+  m.parts.forEach(function (p) {
+    o += '<g opacity="' + (hl && hl !== p.id ? ".7" : "1") + '">' + p.svg + '<text x="' + p.lab[0] + '" y="' + p.lab[1] + '" text-anchor="' + p.lab[2] +
+      '" font-size="12" font-weight="700" fill="' + (p.lab[3] || "#233") + '">' + p.ja + "</text></g>";
+  });
+  o += '<text x="150" y="368" text-anchor="middle" font-size="12" fill="#233">⬆ いりぐち（したから すすむ）</text>';
+  m.parts.forEach(function (p) {
+    if (hl === p.id) o += '<circle class="ai-map-ring" cx="' + p.at[0] + '" cy="' + p.at[1] + '" r="' + (p.id === "komainu" ? 62 : p.id === "sando" ? 34 : 26) + '"/>';
+  });
+  return o + "</svg>";
+}
+
+function aiSegHtml(seg, en) {
     return '<div class="ai-segs">' + (seg || []).map(function (s, k) {
       return '<div class="ai-seg ai-' + s[0] + (k === AIS.segAt ? " is-now" : "") + '"><span class="ai-lang">' + AI_LANG_MARK[s[0]] + "</span>" + esc(s[1]) + "</div>";
     }).join("") + (en ? '<div class="ai-en">' + esc(en) + "</div>" : "") + "</div>";   /* 英語＝画面に小さく（声にしない） */
@@ -3714,7 +4124,8 @@
     nhBind(".nh-ch", function (el) { Q.picked = el.getAttribute("data-c"); if (Q.picked === q.answer) Q.ok++; renderNepaliQuiz(); });
     nhBind('[data-nh="say"]', function () { nhSay(ne); });
     nhBind('[data-nh="next"],[data-nh="skip"]', function () { Q.i++; Q.picked = null; renderNepaliQuiz(); });
-    if (Q.picked == null) nhSay(ne);
+    if (Q.picked == null && String(ne).length > 3) nhSay(ne);   /* 字の問題は 答える前に 声を流さない（2026-11-06 テスター） */
+    else if (Q.picked != null && String(ne).length <= 3 && Q.said !== Q.i) { Q.said = Q.i; nhSay(ne); }
   }
   function nhCharPicker(list, cur, act) {
     return '<div class="nh-chars">' + list.map(function (x, k) { return '<button class="btn nh-chr' + (k === cur ? " btn-primary" : "") + '" data-' + act + '="' + k + '">' + esc(x.b.char) + "</button>"; }).join("") + "</div>";
@@ -3728,16 +4139,16 @@
      * 画ごとの mask＝自分の太い筆 − ほかの画の芯 ＋ 自分の芯 で、となりの画の所は 塗らない */
     var masks = b.glyph ? b.paths.slice(0, upto).map(function (d, k) {
       return '<mask id="' + id + "m" + k + '" maskUnits="userSpaceOnUse" x="0" y="0" width="109" height="109">' +
-        '<path d="' + d + '" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>' +
-        b.paths.map(function (o, j) { return j === k ? "" : '<path d="' + o + '" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'; }).join("") +
+        '<path d="' + d + '" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>' +
+        b.paths.map(function (o, j) { return j === k ? "" : '<path d="' + o + '" fill="none" stroke="#000" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>'; }).join("") +
         '<path d="' + d + '" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></mask>';
     }).join("") : "";
     return '<svg class="ai-kana nh-g" viewBox="0 0 109 109">' +
       (b.glyph ? '<defs><clipPath id="' + id + '"><path d="' + b.glyph + '"/></clipPath>' + masks + '</defs><path class="glyph" d="' + b.glyph + '"/>' : "") +
+      (b.glyph ? '<g class="fills" clip-path="url(#' + id + ')">' : "") +
       b.paths.slice(0, upto).map(function (d, k) {
-        var p = '<path d="' + d + '" pathLength="1" class="fill' + (k === anim ? " anim" : "") + '"' + (b.glyph ? ' mask="url(#' + id + "m" + k + ')"' : "") + "/>";
-        return b.glyph ? '<g clip-path="url(#' + id + ')">' + p + "</g>" : p;
-      }).join("") + nhMark(b, cur, id) + "</svg>";
+        return '<path d="' + d + '" pathLength="1" class="fill' + (k === anim ? " anim" : "") + '"' + (b.glyph ? ' mask="url(#' + id + "m" + k + ')"' : "") + "/>";
+      }).join("") + (b.glyph ? "</g>" : "") + nhMark(b, cur, id) + "</svg>";
   }
   /* 1画分の しるし＝書き始めの 小さい矢印（書く向き）＋ その手前の 小さい丸の 番号 */
   function nhMark(b, k, id) {
@@ -3837,10 +4248,12 @@
     if (!AIS) {
       /* 回をえらぶ（O1〜O10）。おわった回は ✓、とちゅうの回は「つづき」 */
       var next = null;
+      var lastG = "";
       var rows = AIL.lessons.map(function (l) {
         var sv = aiSaved(l.id), st = sv && sv.done ? "done" : sv && sv.scene > 0 ? "mid" : "";
         if (!next && st !== "done") next = l;
-        return '<div class="ai-les' + (st ? " is-" + st : "") + '"><div class="ai-les-t"><b>' + esc(l.id) + "</b> " + esc(l.title.replace(l.id + " ", "")) +
+        var gh = (l.group && l.group !== lastG) ? '<h3 class="ai-grp">' + esc(l.group) + "</h3>" : ""; if (l.group) lastG = l.group;
+        return gh + '<div class="ai-les' + (st ? " is-" + st : "") + '"><div class="ai-les-t"><b>' + esc(l.id) + "</b> " + esc(l.title.replace(l.id + " ", "")) +
           '<span class="ne">' + esc(l.title_ne || "") + "</span></div>" +
           (st === "mid" ? '<button class="btn btn-primary" data-act="ai-resume" data-l="' + esc(l.id) + '">जारी ▶</button>' : "") +
           '<button class="btn' + (st ? "" : " btn-primary") + '" data-act="ai-start" data-l="' + esc(l.id) + '">' + (st === "done" ? '✓ もういちど<small class="btn-ne">फेरि</small>' : 'はじめる ▶<small class="btn-ne">सुरु</small>') + "</button></div>";
@@ -3859,7 +4272,7 @@
     var sc = AIC.scenes[AIS.si], b = aiBeat(), tot = AIC.scenes.length;
     var head = '<div class="ai-top"><span class="ai-step">' + esc(sc.icon) + " " + esc(sc.step) + '</span>' +
       (AI_MODE === "ne" && studentName() ? '<button class="btn btn-sm nq-btn" data-act="nq-open">❓ 質問</button>' : "") +
-      (AI_MODE === "ne" ? '<button class="btn btn-sm ai-skipall" data-act="ai-skipall">とばす ▶</button>' : "") +
+      '<button class="btn btn-sm ai-skipall" data-act="ai-skipall">' + (AI_MODE === "ne" ? "とばす ▶" : "छोड्ने ／ とばす ▶") + "</button>" +   /* 2026-11-09 代表「飛ばすも入れて」＝日本語の授業にも */
       '<span class="hw-cnt">' + (AIS.si + 1) + " / " + tot + "</span></div>" +
       '<div class="hw-bar"><i style="width:' + Math.round(AIS.si / tot * 100) + '%"></i></div>';
     var wait = AIS.speaking ? ' disabled data-wait="1"' : "";
@@ -3871,7 +4284,9 @@
     var again = '<button class="btn hw-wide" data-act="ai-replay">' + aiT("again") + "</button>";
     var body = '<div class="ai-teacher"><span class="ai-face' + (AIS.speaking ? " is-talk" : "") + '">🧑‍🏫</span>';
     if (b.t === "say") {
-      body += aiSegHtml(b.seg, b.en) + "</div>" + (b.big ? '<div class="ai-big">' + esc(b.big).replace(/\n/g, "<br>") + "</div>" : "") + again + next(true);
+      body += aiSegHtml(b.seg, b.en) + "</div>" + (b.map ? aiMapSvg(b.map, b.hl) : "") + (b.img ? '<img class="ai-photo" src="' + esc(b.img) + '" alt="">' : "") +
+        (b.video ? '<video class="ai-video ai-flow-video" src="' + esc(b.video) + '" controls playsinline></video>' : "") +   /* 2026-11-15 代表「授業の流れ（ながれの せつめい）を 動画で」＝二人の会話の流れを 1つずつ見せる（音なし・声は 説明の ナレーション） */
+        (b.big ? '<div class="ai-big">' + esc(b.big).replace(/\n/g, "<br>") + "</div>" : "") + again + next(true);
     } else if (b.t === "stroke") {
       body += aiSegHtml(b.intro.concat(AIS.strokeAt > 0 ? b.count[AIS.strokeAt - 1] : []), b.en) + "</div>" +
         (AI_MODE === "ne" ? '<div class="ai-trace-wrap nh-kaki">' + nhGuideSvg(b, AIS.strokeAt, AIS.strokeAt - 1) + "</div>" : aiKanaSvg(b, AIS.strokeAt, "ai-anim")) +   /* 2026-10-14 ネパール語は 書き順画面と 同じ 見せ方 */
@@ -3896,7 +4311,7 @@
         (AI_MODE === "ne" && t.length && !AIS.noVoice ? '<div class="ai-compare">🔊 お手本 → 🎙️ あなたの声。同じに 聞こえますか？<br><small>ちがったら もう一度 録音。アプリは 正しいか どうかを 判定していません。</small></div>' : "") +
         t.map(function (u, k) { return '<div class="hw-take"><span>' + (k + 1) + "</span><audio controls src=\"" + u + '"></audio></div>'; }).join("") +
         next(t.length >= (b.need || 1) && !AIS.recording) +
-        (AI_MODE === "ne" && t.length < (b.need || 1) && !AIS.recording ? '<button class="btn hw-wide ai-skip" data-act="ai-next">とばす ▶<small>（言えた回数には 数えません）</small></button>' : "");
+        (t.length < (b.need || 1) && !AIS.recording ? '<button class="btn hw-wide ai-skip" data-act="ai-skipall">' + (AI_MODE === "ne" ? "とばす ▶<small>（言えた回数には 数えません）</small>" : "छोड्ने ／ とばす ▶<small>（言えた回数には 数えません）</small>") + "</button>" : "");
     } else if (b.t === "nword") {   /* ネパール語の ことば：大きい字＋カタカナ読み＋ローマ字＋意味 */
       body += aiSegHtml([["ne", b.ne], ["ja", b.ja]]) + "</div>" + '<div class="ai-big ai-dev">' + esc(b.ne) + "</div>" +
         '<div class="ai-kana-read">' + esc(b.kana) + " <small>" + esc(b.roma) + "</small></div>" +
@@ -3999,7 +4414,13 @@
     var b = aiBeat();
     AIS.picked = null; AIS.ink = 0; AIS.noVoice = false;
     if (b.t === "stroke") return aiStrokeRun();
-    var seg = b.t === "say" ? b.seg : b.t === "word" ? [["ja", b.ja], ["ne", b.ne], ["ja", b.ja]] : b.t === "nword" ? (AI_MODE === "ne" && /^M/.test(AIC.id) ? [["ne", b.ne]] : [["ne", b.ne], ["ja", b.ja], ["ne", b.ne]]) :   /* 2026-10-14 代表「文字は シャンティ先生の अ だけで いい。日本語の 読みは いらない」 */ b.t === "pick" ? b.play : b.seg;
+    var seg = b.t === "say" ? b.seg : b.t === "word" ? [["ja", b.ja], ["ne", b.ne], ["ja", b.ja]] : b.t === "nword" ? (AI_MODE === "ne" && /^M/.test(AIC.id) ? [["ne", b.ne]] : [["ne", b.ne], ["ja", b.ja], ["ne", b.ne]]) :   /* 2026-10-14 代表「文字は シャンティ先生の अ だけで いい。日本語の 読みは いらない」 */ b.t === "pick" ? (AI_MODE === "ne" && b.play && b.play[0] && String(b.play[0][1]).length <= 3 ? [] : b.play) : b.seg;   /* 2026-11-06 テスター「字を当てるクイズは 声が流れると 答えが分かる」＝字の問題は 答える前に 声を流さない（「もう一度 きく」は 押せる） */
+    if (b.t === "say" && b.video) {   /* 流れ動画＝動画の声が説明の声。声が重ならないよう 別の ナレーションは流さない。終わったら 次へ */
+      AIS.speaking = false; render();
+      var fv = document.querySelector("video.ai-flow-video");
+      if (fv) { fv.onended = function () { aiAuto(700); }; var pr = fv.play(); if (pr && pr.catch) pr.catch(function () {}); }
+      return;
+    }
     aiPlay(seg, b.t === "say" || b.t === "word" || b.t === "nword" ? function () { aiAuto(700); } :
       b.t === "trace" && AI_MODE === "ne" ? function () { aiStrokeRunTrace(b); } : null);   /* 2026-10-14 なぞる前に 自動で 書き順を 見せる（数えながら） */   /* 分解（parts）は 自分で 読んで 押してから 次へ＝自動で 進めない */
     render();
@@ -4295,6 +4716,259 @@
   function furiSoon() { if (!FU_TIMER) FU_TIMER = setTimeout(furiRun, 30); }
   if (window.MutationObserver) new MutationObserver(furiSoon).observe(view, { childList: true, subtree: true });
   furiSoon();
+
+  /* ---------- 面接の れんしゅう（2026-11-11 代表「生徒用に面接練習。どこに住んでますかの答え方を
+   *   フランク／きっちり／難しい の3つ置いて、どんどん勉強していく形で。面接用の勉強にも使う」）----------
+   * 中身＝data/interview_prep.js（正本＝_tools/面接練習を作る.py）。27問 × 3つの答え。ネパール語は まだ入れない（マドゥ先生の確認後）。
+   * 流れ＝①きく → ②3つの答えを 読む・聞く・声に出す → ③ならべかえ → ④自分の答えを つくる → 全部できたら「できた」
+   *       → 面接ごっこ（8問・30秒で答える → お手本 → ○△×を 自分で つける）→ 今日の れんしゅう（まだの3問＋ふくしゅう1問）
+   * ★記録は この たんまつの 中だけ（localStorage）。「自分の答え」は 個人の話なので 先生にも 送らない。
+   * ★うその経歴を作らせない／お金だけを理由にしない／就職・ビザを 約束しない（SOP/面接対策_体系化.md）。 */
+  var IVP_KEY = "ouka_interview_prep_v1";
+  var IVP_Q = null, IVP_MOCK = null, IVP_TIMER = 0, IVP_DRAFT = {};
+  function ivpData() { var d = (LESSONS && LESSONS.interview_prep) || window.OUKA_INTERVIEW_PREP || null; return d && d.questions && d.questions.length ? d : null; }
+  function ivpF(s) { return s.replace(/([一-鿿々〆]+)\{([^}]+)\}/g, "<ruby>$1<rt>$2</rt></ruby>"); }
+  function ivpPlain(s) { return String(s == null ? "" : s).replace(/\{[^}]*\}/g, "").replace(/[【】]/g, ""); }
+  function ivpH(s) { return furiHtml(String(s == null ? "" : s)).replace(/【([\s\S]*?)】/g, '<mark class="ivp-slot">$1</mark>'); }
+  function ivpMe() { var a = readJSON(IVP_KEY, {}); return a[studentName() || "（なまえなし）"] || { q: {}, mock: [] }; }
+  function ivpSave(me) { var a = readJSON(IVP_KEY, {}); a[studentName() || "（なまえなし）"] = me; writeJSON(IVP_KEY, a); }
+  function ivpRec(me, id) { var r = me.q[id] || {}; return { s: (r.s && r.s.length === 3 ? r.s : [0, 0, 0]), o: r.o ? 1 : 0, m: r.m || "", mk: r.mk || "", t: r.t || 0 }; }
+  function ivpDone(r) { return r.s[1] >= 3 && !!r.o && !!r.m; }
+  function ivpTouched(r) { return r.s[0] + r.s[1] + r.s[2] > 0 || !!r.o || !!r.m || !!r.mk; }
+  function ivpTouch(id, fn) { var me = ivpMe(), r = ivpRec(me, id); fn(r); r.t = Date.now(); me.q[id] = r; ivpSave(me); }
+  function ivpStatus(r) { return ivpDone(r) ? ["done", "できた ✓"] : ivpTouched(r) ? ["doing", "れんしゅう中"] : ["new", "まだ"]; }
+  function ivpDots(c) { c = c || 0; var n = Math.min(c, 3); return new Array(n + 1).join("●") + new Array(4 - n).join("○") + (c > 3 ? " ×" + c : ""); }
+  function ivpMark(m) { return m === "o" ? "○" : m === "t" ? "△" : m === "x" ? "×" : "－"; }
+  function ivpStash() { var t = document.getElementById("ivpMine"); if (t) IVP_DRAFT[t.getAttribute("data-id")] = t.value; }
+  function ivpRerender() { ivpStash(); render(); }
+  function ivpSpeak(t, rate) {
+    try {
+      if (!window.speechSynthesis) { toast("この たんまつでは 声が 出ません"); return; }
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(t); u.lang = "ja-JP"; u.rate = rate || 0.85;
+      var v = speechSynthesis.getVoices().filter(function (x) { return /^ja/i.test(x.lang); })[0];
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    } catch (e) { /* 声が無い端末では鳴らない */ }
+  }
+  function ivpSayBtn(text, rate, label) {
+    return '<button class="btn btn-sm" data-act="ivp-say" data-t="' + esc(ivpPlain(text)) + '" data-r="' + rate + '">' + label + "</button>";
+  }
+  function ivpToday(D, me) {
+    var todo = D.questions.filter(function (q) { return !ivpDone(ivpRec(me, q.id)); }).slice(0, 3);
+    var rev = D.questions.filter(function (q) { var r = ivpRec(me, q.id); return ivpDone(r) && r.mk !== "o"; })
+      .sort(function (a, b) { return ivpRec(me, a.id).t - ivpRec(me, b.id).t; })[0] || null;
+    return { todo: todo, review: rev };
+  }
+  function ivpRow(D, me, q, tag) {
+    var n = D.questions.indexOf(q) + 1, st = ivpStatus(ivpRec(me, q.id));
+    return '<a class="cand ivp-row" href="#/student/interview/' + n + '"><span class="ivp-no">' + n + '</span><span class="ivp-q">' + ivpH(q.q) + "</span>" +
+      (tag ? '<span class="ivp-chip ivp-doing">' + tag + "</span>" : "") + '<span class="ivp-chip ivp-' + st[0] + '">' + st[1] + "</span></a>";
+  }
+
+  function renderInterviewPrep(n, sub) {
+    if (!ivpData()) { view.innerHTML = '<section class="lesson"><div class="soon"><p>まだ中身がありません。</p></div></section>'; return; }
+    if (sub !== "mock") { clearInterval(IVP_TIMER); }
+    if (sub === "mock") return renderInterviewMock();
+    return n ? renderInterviewQ(n) : renderInterviewHome();
+  }
+
+  function renderInterviewHome() {
+    var D = ivpData(), me = ivpMe();
+    headName.textContent = "面接の れんしゅう";
+    var done = D.questions.filter(function (q) { return ivpDone(ivpRec(me, q.id)); }).length, tot = D.questions.length;
+    var T = ivpToday(D, me);
+    var today = T.todo.map(function (q) { return ivpRow(D, me, q, ""); }).join("") + (T.review ? ivpRow(D, me, T.review, "ふくしゅう") : "");
+    var mockBtn = IVP_MOCK && !IVP_MOCK.fin ? "面接{めんせつ}ごっこ（つづき）" : "面接{めんせつ}ごっこ（8問{もん}）";
+    var stages = D.stages.map(function (s) {
+      var qs = D.questions.filter(function (q) { return q.st === s.id; });
+      var d = qs.filter(function (q) { return ivpDone(ivpRec(me, q.id)); }).length;
+      return '<h2 class="sec-h">' + ivpH(s.title) + ' <small class="muted">' + ivpH(s.sub) + "　" + d + " / " + qs.length + "</small></h2>" +
+        '<div class="cand-grid">' + qs.map(function (q) { return ivpRow(D, me, q, ""); }).join("") + "</div>";
+    }).join("");
+    view.innerHTML = ivpF('<section class="lesson ivp"><div class="home-head"><h1>面接{めんせつ}の れんしゅう</h1>') +
+      '<div class="tools"><a class="btn btn-sm" href="#/student">← 生徒・学習</a></div></div>' +
+      '<p class="small ivp-intro">面接{めんせつ}の 質問{しつもん}ごとに、<b>こたえ方{かた}が 3つ</b> あります。　<b>① やさしい（フランク）</b>　<b>② きっちり</b>　<b>③ むずかしい</b>。 ふつうは <b>②</b>が 言{い}えれば 面接{めんせつ}で 通{つう}じます。 ①は 最低{さいてい}ライン、③は 言{い}えたらほめられます。</p>'
+        .replace(/([一-鿿々〆]+)\{([^}]+)\}/g, "<ruby>$1<rt>$2</rt></ruby>") +
+      '<div class="box ivp-sum">できた <b>' + done + "</b> / " + tot + '<div class="ivp-bar"><i style="width:' + Math.round(done * 100 / tot) + '%"></i></div></div>' +
+      ivpF('<h2 class="sec-h">今日{きょう}の れんしゅう</h2>') +
+      (today ? '<div class="cand-grid">' + today + "</div>" : ivpF('<div class="box">ぜんぶ できました！ 面接{めんせつ}ごっこで ふくしゅうしよう。</div>')) +
+      '<div class="start-btns"><button class="btn btn-primary btn-xl" data-act="ivp-mockgo">' + ivpF(mockBtn) + "</button></div>" +
+      stages +
+      ivpF('<p class="muted small">この れんしゅうの 記録{きろく}は、この たんまつの 中{なか}だけに 残{のこ}ります。「自分{じぶん}の こたえ」は 先生{せんせい}にも 送{おく}られません。</p></section>');
+  }
+
+  function renderInterviewQ(n) {
+    var D = ivpData(), q = D.questions[n - 1];
+    if (!q) { go("#/student/interview"); return; }
+    var me = ivpMe(), r = ivpRec(me, q.id), st = ivpStatus(r);
+    headName.textContent = "面接の れんしゅう / " + n;
+    var nav = '<div class="day-nav">' +
+      (n > 1 ? '<a class="btn btn-sm" href="#/student/interview/' + (n - 1) + '">← まえ</a>' : '<span class="btn btn-sm btn-soon">←</span>') +
+      '<a class="btn btn-sm" href="#/student/interview">一覧</a>' +
+      (n < D.questions.length ? '<a class="btn btn-sm" href="#/student/interview/' + (n + 1) + '">つぎ →</a>' : '<span class="btn btn-sm btn-soon">→</span>') + "</div>";
+    var cards = q.a.map(function (a) {
+      var L = D.levels[a.k - 1], mark = a.k === 1 ? "①" : a.k === 2 ? "②" : "③";
+      return '<div class="ivp-card ivp-l' + a.k + '"><div class="ivp-lv"><b>' + mark + " " + ivpH(L.name) + "</b></div>" +
+        '<div class="ivp-tx">' + ivpH(a.t) + "</div>" +
+        (a.k === 2 ? '<div class="muted small ivp-en" data-nr>' + esc(q.e2) + "</div>" : "") +
+        '<div class="muted small">' + ivpH(L.note) + "</div>" +
+        '<div class="ivp-btns">' + ivpSayBtn(a.t, 0.85, "🔊 きく") + ivpSayBtn(a.t, 0.6, "🐢 ゆっくり") +
+        '<button class="btn btn-sm btn-primary" data-act="ivp-said" data-id="' + q.id + '" data-k="' + a.k + ivpF('">声{こえ}に出{だ}して 言{い}った ✓</button>') +
+        '<span class="ivp-dots" data-k="' + a.k + '">' + ivpDots(r.s[a.k - 1]) + "</span></div>" +
+        (a.k === 2 ? ivpF('<div class="muted small">②は 3回 言{い}えたら OK（● ● ●）。</div>') : "") + "</div>";
+    }).join("");
+    /* ならべかえ（②の文を ただしい じゅんばんに） */
+    var l2 = q.a[1].t, sents = l2.split("。").filter(function (x) { return x.length; }).map(function (x) { return x + "。"; });
+    if (!IVP_Q || IVP_Q.id !== q.id) {
+      IVP_Q = null;
+    }
+    var quiz;
+    if (r.o && !IVP_Q) {
+      quiz = '<div class="box ivp-ok">ならべかえ できた ✓ 　<button class="btn btn-sm" data-act="ivp-requiz" data-id="' + q.id + '">もう一度</button></div>';
+    } else {
+      if (!IVP_Q) {
+        var idx = sents.map(function (_, i) { return i; }), tries = 0;
+        do { idx.sort(function () { return Math.random() - 0.5; }); tries++; } while (tries < 20 && idx.every(function (v, i) { return v === i; }));
+        IVP_Q = { id: q.id, order: idx, picked: [], miss: 0 };
+      }
+      var done = IVP_Q.picked.length === sents.length;
+      quiz = ivpF('<p class="small">② の 文{ぶん}を、ただしい じゅんばんに ならべよう。（さいしょは「けつろん」）</p>') +
+        '<div class="ivp-picked">' + (IVP_Q.picked.length ? IVP_Q.picked.map(function (i, k) { return '<div class="ivp-ps"><b>' + (k + 1) + "</b> " + ivpH(sents[i]) + "</div>"; }).join("") : '<span class="muted small">ここに ならびます</span>') + "</div>" +
+        (done ? "" : '<div class="ivp-pool">' + IVP_Q.order.filter(function (i) { return IVP_Q.picked.indexOf(i) < 0; }).map(function (i) {
+          return '<button class="btn ivp-chipbtn" data-act="ivp-pick" data-id="' + q.id + '" data-i="' + i + '">' + ivpH(sents[i]) + "</button>";
+        }).join("") + "</div>") +
+        '<div class="ivp-btns"><button class="btn btn-sm" data-act="ivp-requiz" data-id="' + q.id + '">やりなおし</button></div>';
+    }
+    var draft = IVP_DRAFT[q.id] != null ? IVP_DRAFT[q.id] : (r.m || ivpPlain(l2));
+    var mine = ivpF('<p class="small">②を 見{み}ながら、<mark class="ivp-slot">黄色{きいろ}</mark>の ところを <b>自分{じぶん}の ほんとうの ことば</b>に かえて 書{か}きます。うその ことは 書{か}きません。</p>') +
+      '<textarea id="ivpMine" class="ivp-ta" rows="6" data-id="' + q.id + '">' + esc(draft) + "</textarea>" +
+      '<div class="ivp-btns"><button class="btn btn-primary" data-act="ivp-savem" data-id="' + q.id + '">ほぞん</button><button class="btn" data-act="ivp-sayme">🔊 じぶんの こたえを きく</button>' +
+      (r.m ? '<span class="ivp-chip ivp-done">ほぞん ずみ ✓</span>' : "") + "</div>";
+    var steps = '<div class="ivp-steps">' +
+      '<span class="' + (r.s[1] >= 3 ? "on" : "") + ivpF('">② 3回 言{い}う</span>') +
+      '<span class="' + (r.o ? "on" : "") + '">ならべかえ</span><span class="' + (r.m ? "on" : "") + ivpF('">自分{じぶん}の こたえ</span></div>');
+    view.innerHTML = '<section class="lesson ivp">' + nav +
+      ivpF('<div class="ivp-ask"><span class="ivp-who">面接官{めんせつかん}</span><div class="ivp-qt">') + ivpH(q.q) + "</div>" +
+      '<div class="ivp-btns">' + ivpSayBtn(q.q, 0.85, "🔊 しつもんを きく") + '<span class="ivp-chip ivp-' + st[0] + '">' + st[1] + "</span></div>" +
+      '<div class="muted small" data-nr>' + esc(q.en) + "</div></div>" + steps +
+      (ivpDone(r) ? '<div class="box ivp-ok">🎉 この しつもんは できた！' + (n < D.questions.length ? ' <a class="btn btn-sm btn-primary" href="#/student/interview/' + (n + 1) + '">つぎの しつもん →</a>' : ' <button class="btn btn-sm btn-primary" data-act="ivp-mockgo">面接ごっこへ →</button>') + "</div>" : "") +
+      ivpF('<h2 class="sec-h">こたえ方{かた}　3つ</h2>') +
+      '<p class="muted small">' + furiHtml("【黄色{きいろ}の ところ】は 人{ひと}に よって かわります。自分{じぶん}の ことばに かえて 言{い}います。").replace(/【([\s\S]*?)】/g, '<mark class="ivp-slot">$1</mark>') + "</p>" + cards +
+      '<div class="box ivp-tip">💡 ' + ivpH(q.tip) + "</div>" +
+      (q.ng ? '<div class="box ivp-ng"><b>× NG</b>　「' + ivpH(q.ng.t) + "」<br>" + ivpH(q.ng.why) + "</div>" : "") +
+      '<h2 class="sec-h">ならべかえ</h2>' + quiz +
+      '<h2 class="sec-h">' + furiHtml("自分{じぶん}の こたえ") + "</h2>" + mine +
+      '<div class="start-btns"><a class="btn" href="#/student/interview">一覧へ</a><button class="btn btn-primary" data-act="ivp-mockgo">面接ごっこ</button></div></section>';
+  }
+
+  /* ---------- 面接ごっこ（8問） ---------- */
+  function ivpMockStart() {
+    var D = ivpData(), me = ivpMe(), ids = D.questions.map(function (q) { return q.id; });
+    var mid = ids.slice(1, -1), seen = mid.filter(function (id) { return ivpTouched(ivpRec(me, id)); });
+    var pool = (seen.length >= 6 ? seen : mid).slice().sort(function () { return Math.random() - 0.5; }).slice(0, 6);
+    IVP_MOCK = { ids: [ids[0]].concat(pool, [ids[ids.length - 1]]), i: 0, shown: false, marks: {}, fin: false };
+  }
+  function renderInterviewMock() {
+    var D = ivpData(), me = ivpMe();
+    if (!IVP_MOCK) ivpMockStart();
+    var M = IVP_MOCK, byId = {}, num = {};
+    D.questions.forEach(function (q, k) { byId[q.id] = q; num[q.id] = k + 1; });
+    headName.textContent = "面接ごっこ";
+    var top = ivpF('<div class="nh-top"><a class="btn btn-sm" href="#/student/interview">← 一覧</a><b>面接{めんせつ}ごっこ</b></div>');
+    if (M.i >= M.ids.length) {
+      clearInterval(IVP_TIMER);
+      if (!M.fin) { M.fin = true; var m2 = ivpMe(); m2.mock = (m2.mock || []).concat([{ t: Date.now(), marks: M.marks }]).slice(-20); ivpSave(m2); }
+      var cnt = { o: 0, t: 0, x: 0 }, weak = [];
+      var rows = M.ids.map(function (id) {
+        var mk = M.marks[id] || "x"; cnt[mk]++; if (mk !== "o") weak.push(id);
+        return '<a class="cand ivp-row" href="#/student/interview/' + num[id] + '"><span class="ivp-no">' + ivpMark(mk) + '</span><span class="ivp-q">' + ivpH(byId[id].q) + "</span></a>";
+      }).join("");
+      view.innerHTML = '<section class="lesson ivp">' + top + '<h1 class="mn-t">' + furiHtml("おつかれさま！") + '</h1><div class="box ivp-sum">○ <b>' + cnt.o + "</b>　△ <b>" + cnt.t + "</b>　× <b>" + cnt.x + "</b>（" + M.ids.length + "問）</div>" +
+        (weak.length ? '<p class="small">' + furiHtml("△と×の しつもんを もう一度{いちど} れんしゅうしよう。") + "</p>" : '<p class="small">ぜんぶ ○！ すごい！</p>') +
+        '<div class="cand-grid">' + rows + '</div><div class="start-btns"><button class="btn btn-primary btn-xl" data-act="ivp-mockreset">もう一回 面接ごっこ</button></div></section>';
+      return;
+    }
+    var id = M.ids[M.i], q = byId[id], r = ivpRec(me, id);
+    var prog = '<div class="ivp-sum box">' + (M.i + 1) + " / " + M.ids.length + '<div class="ivp-bar"><i style="width:' + Math.round(M.i * 100 / M.ids.length) + '%"></i></div></div>';
+    var ask = ivpF('<div class="ivp-ask"><span class="ivp-who">面接官{めんせつかん}</span><div class="ivp-qt">') + ivpH(q.q) + "</div>" +
+      '<div class="ivp-btns">' + ivpSayBtn(q.q, 0.85, "🔊 もう一度 きく") + "</div></div>";
+    var body;
+    if (!M.shown) {
+      body = '<div class="box ivp-think">' + furiHtml("声{こえ}に出{だ}して こたえよう。") + ' <b id="ivpTimer">30 びょう</b></div>' +
+        '<div class="start-btns"><button class="btn btn-primary btn-xl" data-act="ivp-mockshow">' + furiHtml("お手本{てほん}を 見{み}る") + "</button></div>";
+      clearInterval(IVP_TIMER);
+      var left = 30;
+      IVP_TIMER = setInterval(function () {
+        var e = document.getElementById("ivpTimer");
+        if (!e) { clearInterval(IVP_TIMER); return; }
+        left--; e.textContent = left > 0 ? left + " びょう" : "おわり。お手本を見よう";
+        if (left <= 0) clearInterval(IVP_TIMER);
+      }, 1000);
+    } else {
+      clearInterval(IVP_TIMER);
+      body = (r.m ? '<div class="ivp-card ivp-mine"><div class="ivp-lv"><b>' + furiHtml("自分{じぶん}の こたえ") + '</b></div><div class="ivp-tx">' + esc(r.m).replace(/\n/g, "<br>") + "</div></div>" : "") +
+        '<div class="ivp-card ivp-l2"><div class="ivp-lv"><b>② ' + ivpH(D.levels[1].name) + '</b></div><div class="ivp-tx">' + ivpH(q.a[1].t) + '</div><div class="muted small" data-nr>' + esc(q.e2) + "</div>" +
+        '<div class="ivp-btns">' + ivpSayBtn(q.a[1].t, 0.85, "🔊 きく") + "</div></div>" +
+        ivpF('<details class="ivp-more"><summary>① と ③ も 見{み}る</summary>') +
+        [0, 2].map(function (k) { return '<div class="ivp-card ivp-l' + (k + 1) + '"><div class="ivp-lv"><b>' + (k ? "③ " : "① ") + ivpH(D.levels[k].name) + '</b></div><div class="ivp-tx">' + ivpH(q.a[k].t) + "</div></div>"; }).join("") + "</details>" +
+        '<p class="small">' + furiHtml("言{い}えましたか？ 自分{じぶん}で えらびます。") + '</p><div class="ivp-rate">' +
+        '<button class="btn btn-xl" data-act="ivp-mark" data-m="o">○ ' + furiHtml("言{い}えた") + '</button><button class="btn btn-xl" data-act="ivp-mark" data-m="t">△ ' + furiHtml("少{すこ}し") + '</button><button class="btn btn-xl" data-act="ivp-mark" data-m="x">× ' + furiHtml("言{い}えなかった") + "</button></div>";
+    }
+    view.innerHTML = '<section class="lesson ivp">' + top + prog + ask + body + "</section>";
+  }
+
+  function ivpAct(act, el) {
+    var D = ivpData(); if (!D) return false;
+    var id = el.getAttribute("data-id");
+    if (act === "ivp-say") { ivpSpeak(el.getAttribute("data-t"), parseFloat(el.getAttribute("data-r")) || 0.85); return true; }
+    if (act === "ivp-sayme") { var t = document.getElementById("ivpMine"); if (t && t.value.trim()) ivpSpeak(t.value, 0.85); return true; }
+    if (act === "ivp-said") {
+      var k = parseInt(el.getAttribute("data-k"), 10), before = ivpDone(ivpRec(ivpMe(), id));
+      ivpTouch(id, function (r) { r.s[k - 1] = (r.s[k - 1] || 0) + 1; });
+      var r2 = ivpRec(ivpMe(), id), d = document.querySelector('.ivp-dots[data-k="' + k + '"]');
+      if (d) d.textContent = ivpDots(r2.s[k - 1]);
+      if (ivpDone(r2) !== before || r2.s[1] === 3 && k === 2) ivpRerender();
+      return true;
+    }
+    if (act === "ivp-pick") {
+      var q = D.questions.filter(function (x) { return x.id === id; })[0], i = parseInt(el.getAttribute("data-i"), 10);
+      var sents = q.a[1].t.split("。").filter(function (x) { return x.length; });
+      if (!IVP_Q || IVP_Q.id !== id) return true;
+      if (i === IVP_Q.picked.length) {
+        IVP_Q.picked.push(i);
+        if (IVP_Q.picked.length === sents.length) { ivpTouch(id, function (r) { r.o = 1; }); IVP_Q = null; toast("できた！ ならべかえ OK"); }
+      } else { IVP_Q.miss++; toast("ちがいます。さいしょは「けつろん」です"); }
+      ivpRerender(); return true;
+    }
+    if (act === "ivp-requiz") { ivpForceQuiz(D, id); ivpRerender(); return true; }
+    if (act === "ivp-mockgo") { if (!IVP_MOCK || IVP_MOCK.fin) ivpMockStart(); go("#/student/interview/0/mock"); return true; }
+    if (act === "ivp-savem") {
+      var ta = document.getElementById("ivpMine"), q2 = D.questions.filter(function (x) { return x.id === id; })[0];
+      var v = ta ? ta.value.trim() : "";
+      if (!v) { toast("こたえを 書いてください"); return true; }
+      if (v === ivpPlain(q2.a[1].t)) { toast("まだ サンプルの ままです。じぶんの ことばに かえましょう"); return true; }
+      ivpTouch(id, function (r) { r.m = v; }); delete IVP_DRAFT[id]; toast("ほぞんしました"); ivpRerender(); return true;
+    }
+    if (act === "ivp-mockshow") { if (IVP_MOCK) { IVP_MOCK.shown = true; render(); } return true; }
+    if (act === "ivp-mark" && IVP_MOCK) {
+      var mk = el.getAttribute("data-m"), cur = IVP_MOCK.ids[IVP_MOCK.i];
+      IVP_MOCK.marks[cur] = mk; ivpTouch(cur, function (r) { r.mk = mk; });
+      IVP_MOCK.i++; IVP_MOCK.shown = false; render();
+      if (IVP_MOCK.i < IVP_MOCK.ids.length) { var nq = D.questions.filter(function (x) { return x.id === IVP_MOCK.ids[IVP_MOCK.i]; })[0]; if (nq) ivpSpeak(ivpPlain(nq.q), 0.85); }
+      return true;
+    }
+    if (act === "ivp-mockreset") { clearInterval(IVP_TIMER); ivpMockStart(); render(); return true; }
+    return false;
+  }
+  /* 「もう一度」「やりなおし」＝ならべかえを 最初から（できた印は 消さない） */
+  function ivpForceQuiz(D, id) {
+    var q = D.questions.filter(function (x) { return x.id === id; })[0]; if (!q) return;
+    var n = q.a[1].t.split("。").filter(function (x) { return x.length; }).length, idx = [], i, tries = 0;
+    for (i = 0; i < n; i++) idx.push(i);
+    do { idx.sort(function () { return Math.random() - 0.5; }); tries++; } while (tries < 20 && idx.every(function (v, k) { return v === k; }));
+    IVP_Q = { id: id, order: idx, picked: [], miss: 0 };
+  }
 
   /* ---------- あいうえお（声で）・2026-10-13 試作 ----------
    * 代表「いちばん最初に あいうえお を教える欄 → オリエンテーション → 本科。オリエンを飛ばす道も」
@@ -5068,9 +5742,12 @@
     if (k === "teacher/materials") return renderTeacherMaterials();
     if (k === "teacher/study") return n ? renderTeacherStudyUnit(n) : renderTeacherStudy();
     if (k === "student/study") return n ? renderStudentStudyUnit(n) : renderStudentStudy();
+    if (k === "student/interview") return renderInterviewPrep(n, route().sub);
     if (k === "student/today") return renderStudentToday(n);
     if (k === "student/drill") return renderStudentDrill(n);
     if (k === "student/more") return renderStudentMore(n);
+    if (k === "student/kaigo") return renderKaigoStudy(n, route().sub);
+    if (k === "student/kensetsu") return renderKensetsuStudy(n, route().sub);
     if (k === "student/homework") return renderStudentHomework(n);
     if (k === "student/media") return renderStudentMedia(n);
     if (k === "student/emergency") return renderEmergency();
@@ -5371,7 +6048,7 @@
       "　（" + r.lines + "行を確認" + (r.from_section ? "・職歴欄から" : "") + "）</p>" +
       '<form id="cvForm" autocomplete="off"><div class="f-grid">' +
       '<label class="f-wide">名前 <b class="req">必須</b><input name="name" id="cvName" value="' + esc(r.name) + '" placeholder="例：SITA RAI"></label>' +
-      '<label>職種<input name="job" value="介護"></label>' +
+      '<label>職種（日本で行きたい仕事） <b class="req">必須</b><input name="job" value="' + esc(r.job) + '" placeholder="例：介護／農業／建設" required></label>' +
       '<label>職場名<input name="work_place" value="' + esc(r.work_place) + '"></label>' +
       '<fieldset class="f-wide"><legend>職歴（直せます）</legend><div class="chips">' +
       WORK_TYPES.map(function (t) {
@@ -5919,6 +6596,8 @@
     else if (/^hw-/.test(act) && hwAct(act, el)) { /* 宿題の中の操作 */ }
     else if (/^ai-/.test(act) && aiAct(act, el)) { /* AIの授業の中の操作 */ }
     else if (/^kn-/.test(act) && kanaAct(act, el)) { /* あいうえお（声で）の操作 */ }
+    else if (/^km-/.test(act) && kmAct(act, el)) { /* 建設の模擬試験の操作 */ }
+    else if (/^ivp-/.test(act) && ivpAct(act, el)) { /* 面接の れんしゅうの操作 */ }
     else if (act === "fb-open") fbOpen();
     else if (act === "as-group") { AS_PICK.group = el.getAttribute("data-g"); render(); }
     else if (act === "as-send") asSend();

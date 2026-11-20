@@ -853,7 +853,8 @@ button.beg-card { font: inherit; font-size: 30px; cursor: pointer; width: 100%; 
 .nh-card .bw-sub { display: block; font-size: 13px; color: #5A6372; margin-top: 2px; }
 /* なぞるの 見本：きれいな字＋番号。押した画だけ 字の中が 赤く うっすら（2026-10-14） */
 .nh-g .glyph { fill: #E4E8EF; stroke: none; }
-.nh-g path.fill { fill: none; stroke: rgba(200, 54, 43, .32); stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; }
+.nh-g .fills { opacity: .42; }
+.nh-g path.fill { fill: none; stroke: #C8362B; stroke-width: 34; stroke-linecap: round; stroke-linejoin: round; }
 .nh-g path.anim { stroke-dasharray: 1; stroke-dashoffset: 1; animation: nhdraw .9s ease-out forwards; }
 @keyframes nhdraw { to { stroke-dashoffset: 0; } }
 .nh-nums { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0; }
@@ -894,3 +895,55 @@ button.nh-row { font: inherit; cursor: pointer; width: 100%; text-align: left; b
 .mn-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 12px; overflow: hidden; margin: 8px 0; }
 .mn-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .mn-vl { margin: 6px 0; }
+
+.ai-grp { margin: 14px 0 4px; font-size: 14px; color: var(--shu); border-bottom: 1px solid var(--line, #ddd); padding-bottom: 2px; }
+.ai-seg.ai-jb { background: #EAF3FF; font-size: 24px; font-weight: 800; }
+
+/* 2026-11-10 場所の図（上から見た図）と 写真 */
+.ai-map { width: 100%; max-width: 340px; display: block; margin: 8px auto; }
+.ai-map-ring { fill: rgba(225, 29, 29, .12); stroke: #E11D1D; stroke-width: 4; animation: ai-ring 1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes ai-ring { from { transform: scale(.85); } to { transform: scale(1.1); } }
+.ai-photo { display: block; max-width: 100%; max-height: 220px; margin: 8px auto; border-radius: 10px; }
+.ai-map-lab { font-size: 26px; font-weight: 800; fill: #fff; stroke: rgba(0,0,0,.75); stroke-width: 6px; paint-order: stroke; opacity: .85; }
+.ai-map-lab.on { font-size: 32px; fill: #FFE45C; opacity: 1; }
+
+/* ---------- 面接の れんしゅう（2026-11-11） ---------- */
+.ivp .ivp-intro { line-height: 2; }
+.ivp-sum b { font-size: 22px; }
+.ivp-bar { height: 8px; background: #E3E7EE; border-radius: 4px; margin-top: 6px; overflow: hidden; }
+.ivp-bar i { display: block; height: 100%; background: #3F8F5A; border-radius: 4px; }
+.ivp-row { display: flex; align-items: center; gap: 10px; min-height: 64px; text-decoration: none; color: inherit; }
+.ivp-no { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--ai); color: #fff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+.ivp-q { flex: 1; font-size: 18px; line-height: 1.9; }
+.ivp-chip { flex: none; font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--muted); }
+.ivp-chip.ivp-done { border-color: #3F8F5A; background: #E8F5EC; color: #2B6B40; }
+.ivp-chip.ivp-doing { border-color: #D9A520; background: #FFF6DB; color: #7A5A00; }
+.ivp-ask { background: #fff; border: 1.5px solid var(--line); border-left: 6px solid var(--shu); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+.ivp-who { font-size: 13px; font-weight: 700; color: var(--shu); }
+.ivp-qt { font-size: 24px; font-weight: 700; line-height: 2.1; margin: 4px 0 8px; }
+.ivp-steps { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+.ivp-steps span { font-size: 14px; padding: 4px 10px; border-radius: 999px; background: #EEF1F6; color: var(--muted); }
+.ivp-steps span.on { background: #E8F5EC; color: #2B6B40; font-weight: 700; }
+.ivp-card { background: #fff; border: 1.5px solid var(--line); border-left: 6px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+.ivp-card.ivp-l1 { border-left-color: #3F8F5A; }
+.ivp-card.ivp-l2 { border-left-color: var(--ai); box-shadow: 0 1px 6px rgba(18,41,75,.12); }
+.ivp-card.ivp-l3 { border-left-color: #E07B39; }
+.ivp-card.ivp-mine { border-left-color: var(--shu); }
+.ivp-lv { font-size: 15px; margin-bottom: 4px; }
+.ivp-tx { font-size: 21px; line-height: 2.3; }
+.ivp-slot { background: #FFF1B8; color: var(--ink); border-radius: 4px; padding: 0 3px; }
+.ivp-btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.ivp-dots { font-size: 18px; letter-spacing: 3px; color: #2B6B40; }
+.ivp-tip { background: #FFFBEA; }
+.ivp-ng { background: #FFF0EE; border-color: #E8B4AE; }
+.ivp-ok { background: #E8F5EC; border-color: #9CCDAC; }
+.ivp-picked { min-height: 56px; background: #F1F4F9; border: 1.5px dashed var(--line); border-radius: 12px; padding: 8px 10px; margin: 8px 0; }
+.ivp-ps { font-size: 19px; line-height: 2.2; }
+.ivp-pool { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.ivp-chipbtn { text-align: left; justify-content: flex-start; font-size: 19px; line-height: 2.2; height: auto; padding: 8px 12px; white-space: normal; }
+.ivp-ta { width: 100%; font: inherit; font-size: 19px; line-height: 1.9; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; color: var(--ink); }
+.ivp-think { font-size: 20px; text-align: center; }
+.ivp-think b { font-size: 26px; color: var(--shu); }
+.ivp-rate { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 16px; }
+.ivp-more { margin: 8px 0; }
+.ivp-more summary { cursor: pointer; font-size: 17px; padding: 6px 0; }
