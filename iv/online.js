@@ -434,6 +434,39 @@
     });
   }
 
+  /* 授業動画（Day○・O○・J○）＝公開サイトには置かない。ログインした人にだけ、受け口が 6時間有効の URL を渡す（2026-11-27）
+   * 携帯が その URL から 直接 動画を取る（受け口を 通さない＝速い・途中から再生できる） */
+  var vidCache = {};
+  window.OUKA_VIDEO_URL = function (file) {
+    var hit = vidCache[file];
+    if (hit && hit.exp > Date.now()) return Promise.resolve(hit.url);
+    return api("video", { file: file }).then(function (res) {
+      if (!res || !res.ok || !res.url) throw new Error(msgOf(res));
+      vidCache[file] = { url: res.url, exp: Date.now() + 5 * 3600 * 1000 };
+      return res.url;
+    });
+  };
+  function fixVideos() {
+    if (!who) return;
+    var list = document.querySelectorAll("video[data-vid]:not([data-vdone])");
+    Array.prototype.forEach.call(list, function (v) {
+      v.setAttribute("data-vdone", "1");
+      var orig = v.getAttribute("src") || "";
+      var file = v.getAttribute("data-vid");
+      v.removeAttribute("src"); v.removeAttribute("onerror");   /* 公開サイトには ファイルが 無い＝404 に ならないよう 先に 外す */
+      window.OUKA_VIDEO_URL(file).then(function (u) { v.src = u; }, function () {
+        if (orig) v.setAttribute("src", orig);   /* 受け口に なければ 元の 場所を ためす */
+      });
+      v.addEventListener("error", function () {   /* 期限切れなど＝1回だけ もらい直す */
+        if (v.getAttribute("data-vretry")) return;
+        v.setAttribute("data-vretry", "1"); delete vidCache[file];
+        var t = v.currentTime || 0;
+        window.OUKA_VIDEO_URL(file).then(function (u) { v.src = u; v.currentTime = t; });
+      });
+    });
+  }
+  new MutationObserver(fixVideos).observe(document.documentElement, { childList: true, subtree: true });
+
   var matCache = {};
   function openMaterial(file) {
     var w = window.open("", "_blank");                 /* 先に開く（あとで開くとブロックされる） */

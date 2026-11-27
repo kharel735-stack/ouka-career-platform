@@ -2156,7 +2156,7 @@
     { key: "erec", part: 2, icon: "🎙️", ja: "れいぶんを いって ろくおん", ne: "वाक्य भनेर रेकर्ड गर्ने" },
     { key: "photo", part: 3, icon: "📷", ja: "ノートの しゃしん", ne: "कापीको फोटो" }
   ];
-  /* オリエンテーション O1〜O10（2026-10-01 代表決定）＝ひらがなの2週間。単語は ひらがなだけ（漢字・カタカナなし）。
+  /* オリエンテーション O1〜O10（2026-10-01 代表決定）＝ひらがなの2週間。単語は ひらがな＋O6〜O9で習ったカタカナだけ（漢字なし。2026-11-20 カタカナも2週間で）。
    * 分野の単語（漢字入り）と 例文の ならべかえは 出さない＝その日の単語だけを 意味・聞く・言う・書く で 回す。
    * day は 1001〜1010（Day1〜128 と ぶつからない数）。画面では「O1」と出す。 */
   var HW_TASKS_ORI = [
@@ -3085,22 +3085,31 @@
       (chips ? '<div style="margin-top:6px">まだの日：' + chips + "</div>" : '<div class="muted small" style="margin-top:6px">今日までの動画は ぜんぶ 見ました。</div>') +
       '<p class="muted small">動画を8割まで 通して見ると「見た」になります（早送りで飛ばした分は数えません）。この端末の中だけの記録です。</p></div>';
   }
+  /* O1〜O10 の切り替え。オンライン版（online.js が OUKA_VIDEO_URL を持つ）は 受け口から 期限つきURLをもらう／Mac版は 手元のファイル */
+  window.oukaPickO = function (kk) {
+    var v = document.getElementById("jgO"); if (!v) return;
+    var file = "O" + kk + ".mp4";
+    v.setAttribute("data-wid", "O" + kk); v.setAttribute("data-vid", file); v.setAttribute("data-last", "0"); v.setAttribute("data-seen", "0");
+    var go = function (u) { v.src = u; var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); };
+    if (window.OUKA_VIDEO_URL) window.OUKA_VIDEO_URL(file).then(go, function () { toast("動画を よみこめません。電波を たしかめて、もういちど おしてください"); });
+    else go("ai_lesson/jugyo/" + file);
+  };
   function jugyoVideos(n) {
     var did = "Day" + ("00" + n).slice(-3);
     function box(title, file, wid) {
       return '<div class="box"><b>' + esc(title) + '</b>　<span id="watchMsg" class="muted small">' + (watchDone(wid) ? "✔ 見ました" : "まだ") + "</span><br>" +
-        '<video controls preload="none" playsinline data-wid="' + wid + '" style="width:100%;max-width:720px;margin-top:6px" ' +
+        '<video controls preload="none" playsinline data-wid="' + wid + '" data-vid="' + file + '" style="width:100%;max-width:720px;margin-top:6px" ' +
         'src="ai_lesson/jugyo/' + file + '" onerror="this.outerHTML=\'<span class=&quot;muted small&quot;>この動画はまだありません</span>\'"></video></div>';
     }
     var o = "";
     for (var k = 1; k <= 10; k++) {
       var kk = (k < 10 ? "0" : "") + k;
-      o += '<a class="btn" onclick="var v=document.getElementById(\'jgO\');v.setAttribute(\'data-wid\',\'O' + kk + '\');v.setAttribute(\'data-last\',\'0\');v.setAttribute(\'data-seen\',\'0\');v.src=\'ai_lesson/jugyo/O' + kk + '.mp4\';v.play()">O' + k + (watchDone("O" + kk) ? " ✔" : "") + "</a> ";
+      o += '<a class="btn" onclick="oukaPickO(\'' + kk + '\')">O' + k + (watchDone("O" + kk) ? " ✔" : "") + "</a> ";
     }
     return '<h2 class="sec-h">さくら先生の授業動画</h2>' + watchProgress(n) +
       box("今日の授業（Day " + n + "）", did + ".mp4", did) +
       '<div class="box"><b>ひらがなオリエンテーション（O1〜O10）</b><div style="margin:6px 0">' + o + "</div>" +
-      '<video id="jgO" controls preload="none" playsinline data-wid="O01" style="width:100%;max-width:720px" src="ai_lesson/jugyo/O01.mp4"></video></div>';
+      '<video id="jgO" controls preload="none" playsinline data-wid="O01" data-vid="O01.mp4" style="width:100%;max-width:720px" src="ai_lesson/jugyo/O01.mp4"></video></div>';
   }
   /* 桜花が作った動画（JFT形式5問 J01〜J10）＝教材一覧の「生徒用」の動画を、動画の画面にも出す */
   function madeVideos() {
@@ -3110,7 +3119,7 @@
     return '<h2 class="sec-h">桜花の動画（JFT形式 5問ずつ）</h2><div class="box">' + rows.map(function (m) {
       var wid = m.file.replace(/_.*$/, "");
       return '<div style="margin-bottom:10px"><b>' + esc(m.title.replace(/^▶\s*/, "")) + "</b>　" + (watchDone(wid) ? "✔ 見ました" : '<span class="muted small">まだ</span>') +
-        '<br><video controls preload="none" playsinline data-wid="' + esc(wid) + '" style="width:100%;max-width:560px;margin-top:4px" src="' + MAT_BASE + encodeURIComponent(m.file) + '"></video></div>';
+        '<br><video controls preload="none" playsinline data-wid="' + esc(wid) + '" data-vid="' + esc(wid) + '.mp4" style="width:100%;max-width:560px;margin-top:4px" src="' + MAT_BASE + encodeURIComponent(m.file) + '"></video></div>';
     }).join("") + "</div>";
   }
   function renderStudentMedia(n) {
