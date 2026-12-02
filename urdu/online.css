@@ -1,0 +1,20 @@
+#login{position:fixed;inset:0;background:#faf7f8;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+#login .box{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:22px 20px;width:100%;max-width:360px;text-align:center}
+#login h2{font-size:17px;color:var(--pink);margin-bottom:4px}
+#login p{font-size:12px;color:var(--sub);margin-bottom:12px;line-height:1.6}
+#login input{width:100%;font-size:16px;padding:10px 12px;margin:5px 0;border:1.5px solid var(--line);border-radius:8px}
+#login button{width:100%;margin-top:8px;font-size:16px;padding:11px;border:0;border-radius:8px;background:var(--pink);color:#fff;font-weight:800}
+#lgMsg{font-size:13px;min-height:20px;margin-top:8px;color:var(--sub)}
+.bad{color:#c62828!important;font-weight:700}.ok{color:#2e7d32!important;font-weight:700}
+nav button[data-tab=ur]{display:none}
+#who{font-size:11px;opacity:.9}#logout{font-size:11px;background:transparent;color:#fff;border:1px solid #fff;border-radius:10px;padding:2px 8px;margin-left:6px}
+#repFab{position:fixed;right:12px;bottom:14px;z-index:20;background:#f9a825;color:#222;border:0;border-radius:24px;padding:11px 16px;font-weight:800;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.rep{font-size:12px;padding:4px 10px;border-radius:14px;border:1px solid #f9a825;background:#fff8e1;cursor:pointer;margin-top:6px}
+#repDlg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:none;align-items:center;justify-content:center;padding:12px}
+#repDlg .box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:440px;max-height:92vh;overflow:auto}
+#repDlg h3{font-size:15px;margin-bottom:2px}#repDlg .sm{font-size:11px;color:var(--sub);margin-bottom:8px}
+#repDlg label{display:block;font-size:12px;font-weight:700;margin:8px 0 2px}
+#repDlg textarea{width:100%;font-size:16px;padding:8px;border:1.5px solid var(--line);border-radius:8px;min-height:64px}
+#repSug{direction:rtl;text-align:right;font-family:'Geeza Pro','Al Bayan',sans-serif}
+#repDlg .row2{display:flex;gap:8px;margin-top:10px}#repDlg .row2 button{flex:1;padding:10px;border-radius:8px;border:0;font-weight:800;font-size:15px}
+#repSend{background:var(--pink);color:#fff}#repCancel{background:#eee}

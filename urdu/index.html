@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>桜花 ウルドゥー語⇄日本語 アプリ</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="online.css">
+</head>
+<body>
+<div id="login"><div class="box"><h2>桜花 日本語アプリ</h2><p>ユーザー名とパスワードを入れてください。<br>نام اور پاس ورڈ درج کریں</p><input id="lgUser" autocomplete="username" autocapitalize="none" placeholder="ユーザー名 / Username"><input id="lgPass" type="password" autocomplete="current-password" placeholder="パスワード / Password"><button id="lgBtn">入る</button><div id="lgMsg"></div></div></div>
+<button id="repFab" style="display:none">✏️ 間違いを送る</button>
+<div id="repDlg"><div class="box"><h3>✏️ 間違いを送る／غلطی بھیجیں</h3><div class="sm" id="repWhere"></div><label>間違っている所（選んでから押すと入ります）</label><textarea id="repShown"></textarea><label>正しい言い方（ウルドゥー語）／درست جملہ</label><textarea id="repSug" dir="rtl"></textarea><label>ひとこと（日本語・英語でもOK）</label><textarea id="repNote"></textarea><div id="repOut" style="font-size:13px;margin-top:6px"></div><div class="row2"><button id="repCancel">やめる</button><button id="repSend">送る</button></div></div></div>
+
+<header>
+  <div>
+    <h1>桜花 日本語アプリ（ウルドゥー語）</h1>
+    <div class="sub">OUKA SKILL TRAINING CENTER ／ ABAS GROUP ／ アカウントのある人だけ</div>
+  </div>
+  <div><span id="who"></span><button id="logout" style="display:none">ログアウト</button></div>
+</header>
+<nav>
+  <button data-tab="hosp">🏥 病院・妊娠・出産</button>
+  <button data-tab="n2">N2への道</button>
+  <button data-tab="ja">日本語128日</button>
+  <button data-tab="kana">書き順</button>
+  <button data-tab="ur">スタッフ用</button>
+</nav>
+<main>
+
+  <section id="tab-hosp" class="tab">
+    <div class="note">ウルドゥー語は草案（まだ確認前）。制度の金額・期限は公的機関の情報ですが、市区町村で違うことがあります。<b>最後は必ず市役所・病院・入管で確認</b>してください。医療の判断はこのアプリではできません。</div>
+    <div class="card"><div class="catbtns" id="hospSub">
+      <button data-h="papers" class="active">📄 書類・お金・手続き</button><button data-h="scenes">💬 病院で言う</button><button data-h="vocab">📚 単語</button><button data-h="links">🔗 公式資料</button>
+    </div></div>
+    <div id="hospBody"></div>
+  </section>
+
+  <section id="tab-n2" class="tab">
+    <div id="n2Body"></div>
+  </section>
+
+  <section id="tab-ja" class="tab">
+    <div class="note">草案＝まだアベスの確認が済んでいません。内容は 配布用PDF/AE_ウルドゥー語版_128日/ と同じデータ（128日分）。</div>
+    <div class="card row">
+      <button id="dayPrev" class="btn ghost">◀ 前日</button>
+      <select id="daySelect"></select>
+      <button id="dayNext" class="btn ghost">翌日 ▶</button>
+    </div>
+    <div class="card" id="vidCard">
+      <div style="font-size:12px;color:var(--sub);margin-bottom:4px">▶ さくら先生の授業動画（日本語の声・黒板にウルドゥー語の字幕）</div>
+      <video id="dayVideo" controls preload="none" playsinline style="width:100%;border-radius:8px;background:#000"></video>
+      <div id="vidMiss" style="display:none;font-size:12px;color:var(--sub);margin-top:4px">この日の動画は、いま準備中です。</div>
+    </div>
+    <div class="lessonwrap">
+      <style id="dayStyle"></style>
+      <div id="dayView" class="urd"></div>
+    </div>
+  </section>
+
+  <section id="tab-kana" class="tab">
+    <div class="note">筆順データ＝KanjiVG（Ulrich Apel・CC BY-SA 3.0）。ウルドゥー語の読みかたは目安（草案）。</div>
+    <div class="card">
+      <div class="kv-stage">
+        <div class="kv-box">
+          <svg id="kvBig" viewBox="0 0 109 109"></svg>
+          <div class="cap">お手本（全画）</div>
+        </div>
+        <div class="kv-box">
+          <canvas id="traceCanvas" width="218" height="218"></canvas>
+          <div class="cap">なぞって書く <button id="traceClear" class="btn ghost" style="font-size:11px;padding:3px 8px;margin-top:4px">消す</button></div>
+        </div>
+        <div class="kv-box" style="text-align:right">
+          <div style="font-size:12px;color:var(--sub)">ローマ字</div>
+          <div id="kvRoman" style="font-size:20px;font-weight:800"></div>
+          <div style="font-size:12px;color:var(--sub);margin-top:6px">اردو میں آواز（目安）</div>
+          <div id="kvUrdu" class="readbox"></div>
+        </div>
+      </div>
+      <div class="kv-box" style="text-align:left;margin-top:10px">
+        <div class="cap" style="margin-bottom:4px">書き順の分解（1画ずつ）</div>
+        <div id="kvSteps" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:6px">▶ ひらがな・カタカナの授業動画（O1〜O10）</div>
+      <select id="oSelect"></select>
+      <video id="oVideo" controls preload="none" playsinline style="width:100%;margin-top:8px;border-radius:8px;background:#000"></video>
+    </div>
+    <div class="card">
+      <div id="kanaGrid" class="kanagrid"></div>
+    </div>
+  </section>
+
+  <section id="tab-ur" class="tab">
+    <div class="note">試作＝基礎30語のみ。ウルドゥー語は草案＝アベスの確認前。対象スタッフ・本格展開は代表確認待ち（ウルドゥー語学習/00_ここから見て.md）。</div>
+    <div class="card">
+      <div class="catbtns" id="vocabCats"></div>
+      <div id="flash" class="flash"></div>
+      <div class="row" style="justify-content:center;margin-top:10px">
+        <button id="flashPrev" class="btn ghost">◀</button>
+        <span id="flashPos" style="font-size:12px;color:var(--sub)"></span>
+        <button id="flashNext" class="btn ghost">▶</button>
+      </div>
+      <div style="text-align:center;font-size:11px;color:var(--sub);margin-top:6px">カードをタップすると裏返ります</div>
+    </div>
+  </section>
+
+</main>
+<footer>桜花スキルトレーニングセンター／ABAS GROUP ― ウルドゥー語は草案（2026-12-02）</footer>
+
+<script src="online.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
