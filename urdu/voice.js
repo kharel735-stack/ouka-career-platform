@@ -52,16 +52,36 @@
     if (!r.ok) return null;
     var b = await r.blob(); cache[k] = URL.createObjectURL(b); return cache[k];
   }
-  function stop() { try { if (audio) { audio.pause(); } speechSynthesis.cancel(); } catch (e) {} }
-  // 人の声があればそれ、無ければ AI の声
+  // 再生は1つの audio を使い回す。iPhone は「押した直後」に一度鳴らした audio でないと、読み込み後に音が出ないので、先に無音を鳴らす
+  var SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
+  var seq = 0;
+  function player() { if (!audio) audio = new Audio(); return audio; }
+  function stop() { try { if (audio) audio.pause(); if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
+  function unlock() { stop(); var a = player(); try { a.src = SILENT; var p = a.play(); if (p) p.catch(function () {}); } catch (e) {} return ++seq; }
+  async function ttsFor(k) {
+    var c = 'tts_' + k; if (cache[c]) return cache[c];
+    var r = await authed('/storage/v1/object/authenticated/urdu-private/tts/' + k + '.mp3');
+    if (!r.ok) return null;
+    cache[c] = URL.createObjectURL(await r.blob()); return cache[c];
+  }
+  function sound(url, my) { if (my !== seq) return; var a = player(); a.src = url; var p = a.play(); if (p) p.catch(function () { toast('音が出せませんでした。もう一度押してください。'); }); }
+  function toast(t) { var e = $('vToast'); if (!e) { e = document.createElement('div'); e.id = 'vToast'; document.body.appendChild(e); } e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(function () { e.style.display = 'none'; }, 4000); }
+  function device(text, lang) { try { var s = new SpeechSynthesisUtterance(text); s.lang = lang; s.rate = .85; speechSynthesis.speak(s); } catch (e) { toast('音が出せませんでした。ネットを確認してください。'); } }
+  // 人の声があればそれ、無ければ 作っておいた AI の声（それも無ければ端末の声）
   async function play(ur) {
-    stop();
-    var k = h(ur), u = null;
+    var my = unlock(), k = h(ur), u = null;
     try { u = await blobFor(k); } catch (e) {}
-    if (u) { audio = new Audio(u); audio.play().catch(function () {}); return 'human'; }
-    try { var s = new SpeechSynthesisUtterance(ur); s.lang = 'ur-PK'; s.rate = .85; speechSynthesis.speak(s); } catch (e) {}
+    if (u) { sound(u, my); return 'human'; }
+    try { u = await ttsFor(k); } catch (e) {}
+    if (u) sound(u, my); else device(ur, 'ur-PK');
     return 'ai';
   }
+  // 日本語の「きく」
+  window.urJaPlay = async function (text) {
+    var my = unlock(), u = null;
+    try { u = await ttsFor('ja_' + h(text)); } catch (e) {}
+    if (u) sound(u, my); else device(text, 'ja-JP');
+  };
   window.urVoicePlay = play;
 
   // ---- 録音 ----
@@ -151,7 +171,7 @@
     $('recShare').addEventListener('click', shareAll);
     s.addEventListener('click', function (e) {
       var r = e.target.closest('[data-rec]'); if (r) { if (recState) { stopRec(); } else { startRec(r.dataset.rec, r); } return; }
-      var p = e.target.closest('[data-vp]'); if (p) { var k = p.dataset.vp; if (mine[k]) { stop(); audio = new Audio(URL.createObjectURL(mine[k].blob)); audio.play().catch(function () {}); } else { var it = items().filter(function (x) { return x.k === k; })[0]; if (it) play(it.ur); } }
+      var p = e.target.closest('[data-vp]'); if (p) { var k = p.dataset.vp; if (mine[k]) { var my = unlock(); sound(URL.createObjectURL(mine[k].blob), my); } else { var it = items().filter(function (x) { return x.k === k; })[0]; if (it) play(it.ur); } }
     });
   }
 

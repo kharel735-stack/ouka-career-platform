@@ -124,7 +124,7 @@ function plain(t){ return t.replace(/\{([^|}]+)\|[^}]+\}/g,'$1'); }
 function md(t){ return t.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>'); }
 function esc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
 function store(k,v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||'{}'); localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return {}; } }
-function speak(t){ try{ const u=new SpeechSynthesisUtterance(plain(t)); u.lang='ja-JP'; u.rate=.8; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){} }
+function speak(t){ if(window.URDU_ONLINE&&window.urJaPlay){ window.urJaPlay(plain(t)); return; } try{ const u=new SpeechSynthesisUtterance(plain(t)); u.lang='ja-JP'; u.rate=.8; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){} }
 function initHosp(){
   window._hospInit = true;
   document.querySelectorAll('#hospSub button').forEach(b=>b.addEventListener('click',()=>{
@@ -155,8 +155,9 @@ function showHosp(w){
     box.querySelectorAll('[data-sp]').forEach(b=>b.addEventListener('click',()=>speak(b.dataset.sp.replace(/&amp;/g,'&'))));
     box.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>{const d=store('ouka_ur_say'); d[b.dataset.k]=!d[b.dataset.k]; store('ouka_ur_say',d); b.classList.toggle('done',d[b.dataset.k]); b.textContent=d[b.dataset.k]?'✔ 言えた':'言えた？';}));
   } else if(w==='vocab'){
-    h='<div class="vgrid">'+H.vocab.map(v=>`<div class="ph"><div class="ruby-ja" style="font-size:18px"><ruby>${esc(v.ja)}<rt>${esc(v.yomi)}</rt></ruby></div><div class="urt" style="font-size:17px">${v.ur}</div>${window.URDU_ONLINE?`<div class="acts"><button data-uv="${v.ur.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">🔊</button></div>`:''}${repBtn('vocab',v.ja,v.ja+' / '+v.ur)}</div>`).join('')+'</div>';
+    h='<div class="vgrid">'+H.vocab.map(v=>`<div class="ph"><div class="ruby-ja" style="font-size:18px"><ruby>${esc(v.ja)}<rt>${esc(v.yomi)}</rt></ruby></div><div class="urt" style="font-size:17px">${v.ur}</div>${window.URDU_ONLINE?`<div class="acts"><button data-sp="${esc(v.ja).replace(/"/g,'&quot;')}">🔊 日本語</button><button data-uv="${v.ur.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">🔊 ウルドゥー語</button></div>`:''}${repBtn('vocab',v.ja,v.ja+' / '+v.ur)}</div>`).join('')+'</div>';
     box.innerHTML=h;
+    box.querySelectorAll('[data-sp]').forEach(b=>b.addEventListener('click',()=>speak(b.dataset.sp)));
   } else {
     h='<div class="scenenote">どれも公的機関のページです（外部サイトが開きます）。</div>'+H.links.map(l=>`<a class="lk" href="${l.u}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('');
     box.innerHTML=h;
