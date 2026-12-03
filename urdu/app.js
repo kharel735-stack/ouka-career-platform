@@ -149,13 +149,13 @@ function showHosp(w){
     H.scenes.forEach(sc=>{
       h+=`<div class="scenehd">${sc.icon} ${esc(sc.title)}</div>`+(sc.note?`<div class="scenenote">${esc(sc.note)}</div>`:'');
       sc.items.forEach((it,j)=>{ const k=sc.id+j;
-        h+=`<div class="ph"><div class="ruby-ja">${rb(it.ja)}</div><div class="urt">${it.ur}</div><div class="acts"><button data-sp="${esc(it.ja).replace(/"/g,'&quot;')}">🔊 きく</button><button data-k="${k}" class="${ok[k]?'done':''}">${ok[k]?'✔ 言えた':'言えた？'}</button>${repBtn('scenes',k,plain(it.ja)+' / '+it.ur)}</div></div>`; });
+        h+=`<div class="ph"><div class="ruby-ja">${rb(it.ja)}</div><div class="urt">${it.ur}</div><div class="acts"><button data-sp="${esc(it.ja).replace(/"/g,'&quot;')}">🔊 きく</button>${window.URDU_ONLINE?`<button data-uv="${it.ur.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">🔊 ウルドゥー語</button>`:''}<button data-k="${k}" class="${ok[k]?'done':''}">${ok[k]?'✔ 言えた':'言えた？'}</button>${repBtn('scenes',k,plain(it.ja)+' / '+it.ur)}</div></div>`; });
     });
     box.innerHTML=h;
     box.querySelectorAll('[data-sp]').forEach(b=>b.addEventListener('click',()=>speak(b.dataset.sp.replace(/&amp;/g,'&'))));
     box.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>{const d=store('ouka_ur_say'); d[b.dataset.k]=!d[b.dataset.k]; store('ouka_ur_say',d); b.classList.toggle('done',d[b.dataset.k]); b.textContent=d[b.dataset.k]?'✔ 言えた':'言えた？';}));
   } else if(w==='vocab'){
-    h='<div class="vgrid">'+H.vocab.map(v=>`<div class="ph"><div class="ruby-ja" style="font-size:18px"><ruby>${esc(v.ja)}<rt>${esc(v.yomi)}</rt></ruby></div><div class="urt" style="font-size:17px">${v.ur}</div>${repBtn('vocab',v.ja,v.ja+' / '+v.ur)}</div>`).join('')+'</div>';
+    h='<div class="vgrid">'+H.vocab.map(v=>`<div class="ph"><div class="ruby-ja" style="font-size:18px"><ruby>${esc(v.ja)}<rt>${esc(v.yomi)}</rt></ruby></div><div class="urt" style="font-size:17px">${v.ur}</div>${window.URDU_ONLINE?`<div class="acts"><button data-uv="${v.ur.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">🔊</button></div>`:''}${repBtn('vocab',v.ja,v.ja+' / '+v.ur)}</div>`).join('')+'</div>';
     box.innerHTML=h;
   } else {
     h='<div class="scenenote">どれも公的機関のページです（外部サイトが開きます）。</div>'+H.links.map(l=>`<a class="lk" href="${l.u}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('');

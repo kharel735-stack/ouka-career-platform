@@ -56,6 +56,7 @@
       }
       $('login').style.display = 'none'; $('who').textContent = sess.user; $('logout').style.display = ''; $('repFab').style.display = '';
       window.ouka_start();
+      if (window.urVoiceInit) window.urVoiceInit({ URL: URL, KEY: KEY, token: token, user: function () { return sess.user; } });
     } catch (e) {
       msg('入れませんでした。もう一度やってみてください。（' + (e && e.message || e) + '）', true);
     }

@@ -18,3 +18,9 @@ nav button[data-tab=ur]{display:none}
 #repSug{direction:rtl;text-align:right;font-family:'Geeza Pro','Al Bayan',sans-serif}
 #repDlg .row2{display:flex;gap:8px;margin-top:10px}#repDlg .row2 button{flex:1;padding:10px;border-radius:8px;border:0;font-weight:800;font-size:15px}
 #repSend{background:var(--pink);color:#fff}#repCancel{background:#eee}
+
+.vprog{font-size:14px;margin:6px 0 10px}.vprog .bar{display:block;height:8px;background:#eee;border-radius:6px;margin-top:4px}.vprog .bar i{display:block;height:8px;background:var(--pink);border-radius:6px}
+.vtag{font-size:12px;color:var(--sub);align-self:center}.vtag.ok{color:#1a7f37;font-weight:700}
+.vmsg{font-size:12px;margin-top:4px;color:#1a7f37}.vmsg.bad{color:#c0392b}
+button.vrec{background:var(--pink);color:#fff;border:0}button.vrec.recording{background:#c0392b;animation:vp 1s infinite}
+@keyframes vp{50%{opacity:.6}}
