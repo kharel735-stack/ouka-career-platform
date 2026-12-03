@@ -25,3 +25,4 @@ nav button[data-tab=ur]{display:none}
 button.vrec{background:var(--pink);color:#fff;border:0}button.vrec.recording{background:#c0392b;animation:vp 1s infinite}
 @keyframes vp{50%{opacity:.6}}
 #vToast{position:fixed;left:12px;right:12px;bottom:76px;background:#333;color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;z-index:60;display:none;text-align:center}
+#vPlayer{position:fixed;left:12px;bottom:14px;width:calc(100% - 190px);max-width:420px;z-index:55}

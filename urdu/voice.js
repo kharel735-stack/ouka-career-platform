@@ -55,16 +55,25 @@
   // 再生は1つの audio を使い回す。iPhone は「押した直後」に一度鳴らした audio でないと、読み込み後に音が出ないので、先に無音を鳴らす
   var SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
   var seq = 0;
-  function player() { if (!audio) audio = new Audio(); return audio; }
+  // iPhone のマナーモードでも鳴るように「再生」の音として扱う（対応している機種だけ）
+  function session(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} }
+  // 再生バーを画面の下に出す＝自動で鳴らない時も ▶ を直接押せる
+  function player() {
+    if (!audio) {
+      audio = document.createElement('audio'); audio.id = 'vPlayer'; audio.controls = true; audio.preload = 'auto'; audio.setAttribute('playsinline', '');
+      audio.style.display = 'none'; if (document.body) document.body.appendChild(audio);
+    }
+    return audio;
+  }
   function stop() { try { if (audio) audio.pause(); if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
-  function unlock() { stop(); var a = player(); try { a.src = SILENT; var p = a.play(); if (p) p.catch(function () {}); } catch (e) {} return ++seq; }
+  function unlock() { stop(); session('playback'); var a = player(); try { a.src = SILENT; var p = a.play(); if (p) p.catch(function () {}); } catch (e) {} return ++seq; }
   async function ttsFor(k) {
     var c = 'tts_' + k; if (cache[c]) return cache[c];
     var r = await authed('/storage/v1/object/authenticated/urdu-private/tts/' + k + '.mp3');
     if (!r.ok) return null;
     cache[c] = URL.createObjectURL(await r.blob()); return cache[c];
   }
-  function sound(url, my) { if (my !== seq) return; var a = player(); a.src = url; var p = a.play(); if (p) p.catch(function () { toast('音が出せませんでした。もう一度押してください。'); }); }
+  function sound(url, my) { if (my !== seq) return; var a = player(); a.style.display = 'block'; a.src = url; var p = a.play(); if (p) p.catch(function () { toast('自動で鳴りませんでした。下の ▶ を押してください。'); }); }
   function toast(t) { var e = $('vToast'); if (!e) { e = document.createElement('div'); e.id = 'vToast'; document.body.appendChild(e); } e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(function () { e.style.display = 'none'; }, 4000); }
   function device(text, lang) { try { var s = new SpeechSynthesisUtterance(text); s.lang = lang; s.rate = .85; speechSynthesis.speak(s); } catch (e) { toast('音が出せませんでした。ネットを確認してください。'); } }
   // 人の声があればそれ、無ければ 作っておいた AI の声（それも無ければ端末の声）
@@ -96,6 +105,7 @@
   async function startRec(k, btn) {
     if (recState) return;
     var stream;
+    stop(); session('play-and-record');
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
     catch (e) { say(k, 'マイクの許可が必要です。ブラウザの設定で許可してください。', true); return; }
     var mime = pickMime(), rec;
@@ -104,7 +114,7 @@
     rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
     rec.onstop = function () {
       stream.getTracks().forEach(function (t) { t.stop(); });
-      recState = null;
+      recState = null; session('playback');
       var type = rec.mimeType || mime || 'audio/webm', b = new Blob(chunks, { type: type });
       if (Date.now() - t0 < 700 || b.size < 1500) { say(k, '短すぎます。もう一度。', true); render(); return; }
       mine[k] = { blob: b, mime: type };
