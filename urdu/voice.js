@@ -116,7 +116,7 @@
       stream.getTracks().forEach(function (t) { t.stop(); });
       recState = null; session('playback');
       var type = rec.mimeType || mime || 'audio/webm', b = new Blob(chunks, { type: type });
-      if (Date.now() - t0 < 700 || b.size < 1500) { say(k, '短すぎます。もう一度。', true); render(); return; }
+      if (Date.now() - t0 < 700 || b.size < 1500) { render(); say(k, '短すぎます。もう一度。', true); return; }
       mine[k] = { blob: b, mime: type };
       upload(k);
     };
@@ -136,7 +136,7 @@
       // 同じ文に別の拡張子の古い声があれば残るが、新しいほうを使えるよう have を更新
       have[k] = { user: u, name: name }; delete cache[k];
       if (m.blob) cache[k] = URL.createObjectURL(m.blob);
-      say(k, '保存しました ✔', false); render();
+      render(); say(k, '保存しました ✔', false);
     } catch (e) { say(k, '保存できませんでした。ネットを確認してもう一度。（下の「📤 WhatsAppで送る」でも渡せます）', true); }
   }
   function say(k, t, bad) { var e = document.querySelector('[data-msg="' + k + '"]'); if (e) { e.textContent = t; e.className = 'vmsg' + (bad ? ' bad' : ''); } }
