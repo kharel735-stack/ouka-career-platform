@@ -62,9 +62,8 @@ window.OUKA_FAQ = [
          ne: "दुई। जापानी नजान्नेका लागि मुख्य कोर्स (करिब १० महिना), र N5 वा N4 भइसकेकाका लागि छोटो कोर्स (२–३ महिना)। शुल्क दुवैमा ¥२००,०००।" } },
   { cat: "admission",
     q: { ja: "1日のスケジュールを教えてください。", en: "What is the daily schedule?", ne: "दैनिक तालिका कस्तो छ?" },
-    a: { ja: "10:00集合・朝礼、10:15〜12:00 日本語、12:00〜13:00 昼休憩、13:00〜14:45 現場訓練、15:00〜16:00 試験対策と面接特訓、16:20〜18:00 個別学習・補習・面接練習・職種別学習・片付け・終礼です。週5日（月〜金）、土日は休みです。",
-         en: "10:00 assembly, 10:15–12:00 Japanese, 12:00–13:00 lunch, 13:00–14:45 on-site training, 15:00–16:00 test and interview practice, 16:20–18:00 individual study, support lessons, interview practice, occupation-specific study, clean-up and closing. Five days a week (Mon–Fri); weekends off.",
-         ne: "१०:०० भेला, १०:१५–१२:०० जापानी, १२:००–१३:०० खाजा, १३:००–१४:४५ कार्यस्थल तालिम, १५:००–१६:०० परीक्षा र अन्तर्वार्ता अभ्यास, १६:२०–१८:०० व्यक्तिगत अध्ययन, थप कक्षा, अन्तर्वार्ता अभ्यास, पेसा-विशेष अध्ययन, सरसफाइ र समापन। हप्तामा ५ दिन (सोम–शुक्र); शनि-आइत बिदा।" } },
+    a: { ja: "10:00 朝礼、10:15〜12:00 日本語（今日の日本語・みんなの日本語・漢字）、12:00〜13:00 昼休憩、13:00〜13:45 体で覚える／分野の実習、13:45〜14:30 文化とメディア（仕事の動画・ドラマ・歌・体験）、14:40〜16:00 会話・作文・全員の発表・小テスト・掃除です。週5日（月〜金）、土日は休みです。家ではアプリの宿題を毎日2時間行います。",
+         en: "10:00 morning assembly, 10:15–12:00 Japanese (today's Japanese, Minna no Nihongo, kanji), 12:00–13:00 lunch, 13:00–13:45 learning with the body / field practice, 13:45–14:30 culture and media (work videos, dramas, songs, hands-on culture), 14:40–16:00 conversation, writing, a presentation by every student, a quiz and cleaning. Five days a week (Mon–Fri); weekends off. At home, 2 hours of homework on the app every day." } },
 
   // --- 学費 ---
   { cat: "fee",
@@ -199,9 +198,8 @@ window.OUKA_FAQ = [
   // --- 面接 ---
   { cat: "interview",
     q: { ja: "面接の練習はしてもらえますか？", en: "Do you help me practise interviews?", ne: "अन्तर्वार्ता अभ्यास गराउनुहुन्छ?" },
-    a: { ja: "はい。毎日15:00〜16:00の枠に試験対策と面接特訓があります。話し方・受け答え・お辞儀・服装・志望動機を、本番を想定して繰り返し練習します。",
-         en: "Yes. Every day from 15:00 to 16:00 we run test preparation and interview training — how to speak, how to answer, bowing, dress and motivation, practised repeatedly as if it were the real thing.",
-         ne: "हो। हरेक दिन १५:००–१६:०० परीक्षा तयारी र अन्तर्वार्ता तालिम हुन्छ — बोल्ने तरिका, जवाफ, ढोग, पोशाक र इच्छा, वास्तविक जस्तै दोहोर्याई अभ्यास।" } },
+    a: { ja: "はい。毎日の会話・発表の時間と面接練習で、話し方・受け答え・お辞儀・服装・志望動機を、本番を想定して繰り返し練習します。",
+         en: "Yes. In the daily conversation and presentation blocks and in interview practice, we rehearse how to speak, how to answer, bowing, dress and motivation, again and again as if it were the real thing." } },
   { cat: "interview",
     q: { ja: "面接に落ちたらもう紹介してもらえませんか？", en: "If I fail an interview, is that the end?", ne: "अन्तर्वार्तामा फेल भए सकियो?" },
     a: { ja: "いいえ。理由を一緒に振り返り、練習してから次の機会に挑戦します。ただし紹介できる企業の数と時期には限りがあり、採用は企業の判断です。何回で決まるかを約束することはできません。",
