@@ -4,7 +4,7 @@
   var URL = 'https://zolhsqgmgrdjbkeywrnx.supabase.co';
   var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpvbGhzcWdtZ3JkamJrZXl3cm54Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkzOTQ4OTksImV4cCI6MjEwNDk3MDg5OX0.xuqfdRJk2c8G7OwW-5iOoqRb3vDlDff6iDBg2TfRmIE';
   var DOMAIN = '@urdu.ouka-app.example';
-  var FILES = ['lessons_ur.js', 'kana_strokes.js', 'urdu_vocab.js', 'hospital_ur.js'];
+  var FILES = ['lessons_ur.js', 'kana_strokes.js', 'urdu_vocab.js', 'hospital_ur.js', 'kotoba.js', 'kotoba_ui.js'];
   var $ = function (id) { return document.getElementById(id); };
   var sess = null;
   window.URDU_ONLINE = true;

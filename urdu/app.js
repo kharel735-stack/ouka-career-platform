@@ -10,6 +10,7 @@ function tab(name) {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
   try { localStorage.setItem('ouka_ur_tab', name); } catch (e) {}
+  if (name === 'koto' && !window._kotoInit) { window._kotoInit = true; window.OUKA_KOTOBA_UI.mount(document.getElementById('kotoRoot'), { lang: 'ur' }); }
   if (name === 'hosp' && !window._hospInit) initHosp();
   if (name === 'n2' && !window._n2Init) initN2();
   if (name === 'ja' && !window._dayLoaded) loadDay(1);

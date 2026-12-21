@@ -999,6 +999,7 @@
         { key: "today", label: "今日の教材", note: "その日に使う教材（プリント・スライド）がここに並ぶ" },
         { key: "drill", label: "問題", note: "ドリル・小テスト。問題バンクから出す" },
         { key: "media", label: "動画・音声", note: "動画学習シートとシャドーイング用の音声" },
+        { key: "kotoba", label: "ことば帳（きいて いう）／ शब्द पुस्तिका", note: "日常生活・仕事・病院・コンビニ・市役所・行政・入管の ことばを 聞いて 言う。は・が・を の つかいかたも" },
         { key: "emergency", label: "緊急のとき", note: "119・110・#9910などの番号と、電話で言うこと" },
         { key: "interview", nopf: 1, label: "面接の れんしゅう", note: "面接の質問ごとに、こたえ方が3つ（フランク・きっちり・むずかしい）。ならべかえ・自分の答え・面接ごっこ" },
         { key: "speak", label: "声・動画で出す", note: "発音を録音する／はっぴょうの動画を出す" },
@@ -1225,7 +1226,7 @@
    * 項目の鍵は HUBS.student.items の key。足す時は ここに 1行（中身が 無い フォルダは 出ない） */
   var STUDENT_FOLDERS = [
     { icon: "sprout", title: "はじめての人の 入口", sub: "あいうえお・AIの授業", keys: ["start", "kana", "ai"] },
-    { icon: "book", title: "今日の 勉強", sub: "宿題・教材・問題・動画", keys: ["homework", "today", "drill", "media", "study"] },
+    { icon: "book", title: "今日の 勉強", sub: "宿題・教材・問題・動画", keys: ["homework", "today", "kotoba", "drill", "media", "study"] },
     { icon: "mic", title: "出す", sub: "声・動画・提出", keys: ["speak", "submit"] },
     { icon: "heart", title: "マナーと日本の文化", sub: "ゴミ・交通・近所・まち・職場", manners: true, keys: [] },
     { icon: "chat", title: "面接の れんしゅう", sub: "こたえ方3つ・ならべかえ・面接ごっこ", direct: "#/student/interview", keys: [] },
@@ -1353,7 +1354,7 @@
       '<span class="media-meta">' + esc(m.org) + "　／　" + esc(m.lang) + "</span></a>";
   }
   var LIVE = { "student/interview": 1, "student/kana": 1, "student/kaki": 1, "teacher/guide": 1, "teacher/assign": 1, "nepali/learn": 1, "nepali/home": 1, "nepali/words": 1, "nepali/quiz": 1, "nepali/kaki": 1, "nepali/nazoru": 1, "student/start": 1, "student/ai": 1, "teacher/report": 1, "teacher/today": 1, "teacher/materials": 1, "student/today": 1, "student/drill": 1, "student/more": 1, "student/kaigo": 1, "student/kensetsu": 1, "student/homework": 1,
-    "student/media": 1, "student/emergency": 1, "student/submit": 1, "student/speak": 1, "teacher/inbox": 1,
+    "student/media": 1, "student/emergency": 1, "student/kotoba": 1, "student/submit": 1, "student/speak": 1, "teacher/inbox": 1,
     "teacher/study": 1, "student/study": 1, "student/history": 1, "teacher/grade": 1, "teacher/photos": 1, "teacher/voices": 1, "teacher/nepali": 1, "nepali/qa": 1, "nepali/check": 1, "nepali/practice": 1, "student/folder": 1, "student/manners": 1, "student/mannersitem": 1, "nepali/folder": 1, "nepali/pack": 1, "nepali/ask": 1, "teacher/nepali_qa": 1, "teacher/nepali_answer": 1 };
   var MAT_BASE = "materials/";
 
@@ -3588,6 +3589,13 @@
   }
 
   /* 生徒：緊急のとき（番号・言うこと・場面ごとの動き方） */
+  /* ことば帳（2026-12-22 代表）＝日常・仕事・病院・コンビニ・市役所・行政・入管の ことばと、は・が・を。文字なしで 聞いて 言う練習。部品＝data/kotoba_ui.js */
+  function renderKotoba() {
+    headName.textContent = "ことば帳";
+    if (!window.OUKA_KOTOBA || !window.OUKA_KOTOBA_UI) return noLessons();
+    view.innerHTML = '<section class="lesson"><div id="ktRoot"></div></section>';
+    window.OUKA_KOTOBA_UI.mount(document.getElementById("ktRoot"), { lang: "ne", toast: toast });
+  }
   function renderEmergency() {
     if (!EMG) return noLessons();
     var EN = window.OUKA_LANG === "en" ? (window.OUKA_EMERGENCY_EN || {}) : null;
@@ -5188,6 +5196,7 @@ function aiSegHtml(seg, en) {
         card("speak", "🎙️", "#/student/speak", "") +
         card("photo", "📷", "#/student/submit", "") +
         card("record", "📈", "#/student/history", "") +
+        '<a class="beg-card" href="#/student/kotoba"><span class="beg-ic">🔊</span><span class="beg-w"><span class="bw-main">ことば帳</span><span class="bw-sub ne">शब्द पुस्तिका</span></span></a>' +
         card("help", "🆘", "#/student/emergency", "") +
       "</div>" +
       (goal ? '<div class="beg-goal"><div class="beg-goal-h">' + W("today", p) + "</div><div class=\"beg-goal-t\">" + rb(goal) + "</div>" +
@@ -5760,6 +5769,7 @@ function aiSegHtml(seg, en) {
     if (k === "student/homework") return renderStudentHomework(n);
     if (k === "student/media") return renderStudentMedia(n);
     if (k === "student/emergency") return renderEmergency();
+    if (k === "student/kotoba") return renderKotoba();
     if (k === "student/submit") return renderStudentSubmit();
     if (k === "student/history") return renderStudentHistory();
     if (k === "teacher/grade") return renderTeacherGrade();
