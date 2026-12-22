@@ -947,3 +947,28 @@ button.nh-row { font: inherit; cursor: pointer; width: 100%; text-align: left; b
 .ivp-rate { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 16px; }
 .ivp-more { margin: 8px 0; }
 .ivp-more summary { cursor: pointer; font-size: 17px; padding: 6px 0; }
+
+/* 面接の質問ごとの「見るポイント」（2026-12-04） */
+.q-hint { margin: 0 auto 12px; max-width: 720px; text-align: left; }
+.q-hint summary { cursor: pointer; opacity: .7; text-align: center; }
+.q-hint p { margin: 6px 0 0; }
+
+/* 出席と 終わりの5分（2026-12-09 試作） */
+.cl .cl-att{margin:10px 0 14px}
+.cl .cl-ok{background:#e8f5e9;border:2px solid #2e7d32;border-radius:10px;padding:12px;font-size:18px;font-weight:800;color:#1b5e20}
+.cl .cl-per textarea{width:100%;margin:6px 0}
+.cl .cl-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.cl .cl-btns{margin:6px 0}
+.cl .cl-done-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin:8px 0}
+.cl .cl-dbox{border:2px solid #ccd;border-radius:8px;padding:6px;font-size:13px;text-align:center;background:#fff}
+.cl .cl-dbox.ok{border-color:#2e7d32;background:#e8f5e9}
+.cl .cl-dbox.ng{border-color:#c62828;background:#ffebee;color:#b71c1c}
+.cl .cl-scroll{overflow-x:auto}
+.cl .cl-t td,.cl .cl-t th{text-align:center;white-space:nowrap}
+.cl .cl-t td.nm{text-align:left;font-weight:700}
+.cl .cl-mark{min-width:2.6em;font-size:16px}
+.cl .m-出{background:#e8f5e9}.cl .m-遅{background:#fff8e1}.cl .m-欠{background:#ffebee}
+.cl .cl-y{color:#2e7d32;font-weight:800;font-size:18px}.cl .cl-n{color:#bbb}
+.cl .cl-memo{width:14em}
+.cl .cl-cur{background:#fff3cd}
+.cl .cl-per.cl-fin{border-color:#2e7d32;background:#f1f8f1}

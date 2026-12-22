@@ -4,7 +4,7 @@
   var URL = 'https://zolhsqgmgrdjbkeywrnx.supabase.co';
   var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpvbGhzcWdtZ3JkamJrZXl3cm54Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkzOTQ4OTksImV4cCI6MjEwNDk3MDg5OX0.xuqfdRJk2c8G7OwW-5iOoqRb3vDlDff6iDBg2TfRmIE';
   var DOMAIN = '@urdu.ouka-app.example';
-  var FILES = ['lessons_ur.js', 'kana_strokes.js', 'urdu_vocab.js', 'hospital_ur.js', 'kotoba.js', 'kotoba_ui.js'];
+  var FILES = ['lessons_ur.js', 'kana_strokes.js', 'urdu_vocab.js', 'hospital_ur.js', 'life_ur.js', 'plan_ur.js', 'media_ur.js', 'lesson_ur.js', 'yomi_ur.js', 'ecard_ur.js', 'kotoba.js', 'kotoba_ui.js'];
   var $ = function (id) { return document.getElementById(id); };
   var sess = null;
   window.URDU_ONLINE = true;
@@ -80,6 +80,7 @@
     var key = '';
     if (area === 'ja') key = 'Day ' + ($('daySelect') ? $('daySelect').value : '');
     if (area === 'kana') key = 'O' + ($('oSelect') ? $('oSelect').value : '') + ' / ' + (document.querySelector('#kvRoman') || {}).textContent;
+    if (area === 'life') { var s2 = document.querySelector('#lifeSub .active'); key = s2 ? s2.dataset.h : ''; }
     if (area === 'hosp') { var s = document.querySelector('#hospSub .active'); key = s ? s.dataset.h : ''; }
     return { area: area, key: key };
   }

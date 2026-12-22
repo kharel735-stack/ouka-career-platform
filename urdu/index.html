@@ -5,8 +5,8 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>桜花 ウルドゥー語⇄日本語 アプリ</title>
-<link rel="stylesheet" href="style.css?v=46fb0dd5">
-<link rel="stylesheet" href="online.css?v=46fb0dd5">
+<link rel="stylesheet" href="style.css?v=60b49cdc">
+<link rel="stylesheet" href="online.css?v=60b49cdc">
 </head>
 <body>
 <div id="login"><div class="box"><h2>桜花 日本語アプリ</h2><p>ユーザー名とパスワードを入れてください。<br>نام اور پاس ورڈ درج کریں</p><input id="lgUser" autocomplete="username" autocapitalize="none" placeholder="ユーザー名 / Username"><input id="lgPass" type="password" autocomplete="current-password" placeholder="パスワード / Password"><button id="lgBtn">入る</button><div id="lgMsg"></div></div></div>
@@ -19,13 +19,18 @@
     <div class="sub">OUKA SKILL TRAINING CENTER ／ ABAS GROUP ／ アカウントのある人だけ</div>
   </div>
   <div><span id="who"></span><button id="logout" style="display:none">ログアウト</button></div>
-<div style="text-align:right;font-size:10px;color:#999;padding:0 8px">版 46fb0dd5</div>
+<div style="text-align:right;font-size:10px;color:#999;padding:0 8px">版 60b49cdc</div>
 </header>
 <nav>
+  <button data-tab="lesson">📘 今日の授業</button>
   <button data-tab="koto">🔊 ことば帳（きいて いう）</button>
   <button data-tab="hosp">🏥 病院・妊娠・出産</button>
+  <button data-tab="life">🏠 くらし・役所</button>
+  <button data-tab="ecard">🖼 絵カード</button>
+  <button data-tab="media">🎵 歌・アニメ・映画</button>
+  <button data-tab="plan">📅 3月までの計画</button>
   <button data-tab="n2">N2への道</button>
-  <button data-tab="ja">日本語128日</button>
+  <button data-tab="ja">📺 授業動画（学校の128日）</button>
   <button data-tab="kana">書き順</button>
   <button data-tab="ur">スタッフ用</button>
 </nav>
@@ -41,6 +46,40 @@
       <button data-h="papers" class="active">📄 書類・お金・手続き</button><button data-h="scenes">💬 病院で言う</button><button data-h="vocab">📚 単語</button><button data-h="links">🔗 公式資料</button>
     </div></div>
     <div id="hospBody"></div>
+  </section>
+
+  <section id="tab-lesson" class="tab">
+    <div class="note">1人で学ぶ「今日の授業」です。<b>教科書（みんなの日本語）の順番</b>はそのまま、<b>場面は あなたの仕事・くらし</b>に合わせました。学校の教室の授業計画（生徒20人・朝礼・建設現場）は使っていません。ウルドゥー語は草案（確認前）。</div>
+    <div class="card"><div class="catbtns" id="lsPerson"><button data-p="abes" class="active">アベス（仕事・N4→N3）</button><button data-p="wife">奥さん（くらし・N5）</button></div></div>
+    <div class="card"><label>週：<select id="lsWeek"></select></label> <div class="catbtns" id="lsDays" style="margin-top:8px"></div></div>
+    <div id="lessonBody"></div>
+  </section>
+
+  <section id="tab-life" class="tab">
+    <div class="note">ウルドゥー語は草案（まだ確認前）。手続きの期限は公的機関の情報ですが、<b>ゴミ・保育園・窓口は市区町村で違います。最後は必ず市役所・入管・会社で確認</b>してください。男性は「سکتی→سکتا」「ہوں（女）→ہوں（男）」に読みかえてください（文の中の「/」で両方書いてある所もあります）。</div>
+    <div class="card"><div class="catbtns" id="lifeSub">
+      <button data-h="papers" class="active">📄 手続きの順</button><button data-h="scenes">💬 場面で言う</button><button data-h="vocab">📚 単語</button><button data-h="links">🔗 公式資料</button>
+    </div></div>
+    <div id="lifeBody"></div>
+  </section>
+
+  <section id="tab-media" class="tab">
+    <div class="note">アベスが「聞いて・見て」日本語と日本の文化を学ぶためのリストです。<b>歌詞は載せていません</b>（著作権）。公式の動画・配信で聞いてください。ウルドゥー語は草案（確認前）。</div>
+    <div class="card"><div class="catbtns" id="mediaSub">
+      <button data-h="how" class="active">📖 使い方</button><button data-h="songs">🎵 歌（10）</button><button data-h="anime">📺 アニメ（8）</button><button data-h="movies">🎬 映画（8）</button><button data-h="weeks">🗓 13週の歌</button>
+    </div></div>
+    <div id="mediaBody"></div>
+  </section>
+
+  <section id="tab-ecard" class="tab">
+    <h2>🖼 絵カード（絵を見て ことばを いう）</h2>
+    <p class="note">絵をタップ → 答え（日本語・ウルドゥー語）。ことば帳と同じ72語。ウルドゥー語は草案（アベス確認前）。</p>
+    <div id="ecardCats" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
+    <div style="margin:6px 0"><label><input type="checkbox" id="ecardQuiz"> 答えをかくす（クイズ）</label></div>
+    <div id="ecardGrid" class="ecgrid"></div>
+  </section>
+  <section id="tab-plan" class="tab">
+    <div id="planBody"></div>
   </section>
 
   <section id="tab-n2" class="tab">
@@ -116,8 +155,8 @@
 </main>
 <footer>桜花スキルトレーニングセンター／ABAS GROUP ― ウルドゥー語は草案（2026-12-02）</footer>
 
-<script src="online.js?v=46fb0dd5"></script>
-<script src="voice.js?v=46fb0dd5"></script>
-<script src="app.js?v=46fb0dd5"></script>
+<script src="online.js?v=60b49cdc"></script>
+<script src="voice.js?v=60b49cdc"></script>
+<script src="app.js?v=60b49cdc"></script>
 </body>
 </html>

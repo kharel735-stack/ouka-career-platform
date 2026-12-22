@@ -46,12 +46,13 @@
     }
     var items = [];
 
-    function push(id, cat, text, rank) {
+    function push(id, cat, text, rank, hint) {
       if (!(cat in catOrder)) throw new Error("カテゴリーが不正です: " + cat + "（" + text + "）");
-      items.push({ question_id: id, category: cat, text: text, rank: rank, seq: items.length });
+      items.push({ question_id: id, category: cat, text: text, rank: rank, seq: items.length, hint: hint });
     }
 
-    bank.common.forEach(function (q) {
+    /* no_common: true の候補者は共通質問を出さない（質問セットだけで面接する） */
+    (cand.no_common ? [] : bank.common).forEach(function (q) {
       if (skip.indexOf(q.id) >= 0) return;
       push(q.id, q.cat, q.text, q.last ? 4 : 1);
     });
@@ -62,7 +63,7 @@
         if (skip.indexOf(q.id) >= 0) return;
         if (q.only === "ended" && !ended) return;
         var t = (ended && q.text_past) ? q.text_past : q.text;
-        push(q.id, q.cat, fill(t, setName), q.only === "ended" ? 3.5 : 2);
+        push(q.id, q.cat, fill(t, setName), q.only === "ended" ? 3.5 : 2, q.hint);
       });
     });
     (cand.extra_questions || []).forEach(function (q, i) {
@@ -96,7 +97,11 @@
         if (out[i].rank === 2 && out[i].category === cats[0]) { out.splice(i, 1); break; }
       }
     }
-    return out.map(function (q) { return { question_id: q.question_id, category: q.category, text: q.text }; });
+    return out.map(function (q) {
+      var r = { question_id: q.question_id, category: q.category, text: q.text };
+      if (q.hint) r.hint = q.hint;
+      return r;
+    });
   }
 
   /* 短縮版：各カテゴリーの先頭から short_limits の数だけ残す */
@@ -679,7 +684,7 @@
       parseInt(el.getAttribute("data-item"), 10), el.getAttribute("data-text"), f).then(function () {
       el.value = "";
       var scope = el.getAttribute("data-scope"), no = parseInt(el.getAttribute("data-no"), 10);
-      if (scope === "hw") hwSave(no, false); else tsSave(no, false);
+      if (scope === "hw") hwSave(no, false); else if (scope === "cls") { /* 終わりの5分＝「できた」で出す */ } else tsSave(no, false);
     });
   });
   function photoZoom(src) {
@@ -995,6 +1000,7 @@
         { key: "start", label: "はじめての人の入口（試作）／ सुरु", note: "日本語を習ったことがない人のための入口。習った分だけ日本語が増える・漢字は必ずふりがな" },
         { key: "kana", label: "あいうえお（声で・試作）／ अ इ उ ए ओ", note: "いちばん最初。お手本を聞いて言う → このMacが聞いて「い が え に聞こえた」と教える。終わったらオリエンテーションへ" },
         { key: "ai", label: "AIの授業（試作）／ AI शिक्षक", note: "AIの せんせいが ネパール語・English・日本語で、さいしょ（O1 あ行・か行）から 教える。書き順・なぞる・言う" },
+        { key: "class", nopf: 1, label: "出席・終わりの5分", note: "朝 出席を押す。各コマの終わり5分で 1文＋ノートの写真を出す" },
         { key: "homework", label: "宿題 ／ गृहकार्य", note: "今日の しゅくだい（たんご・じゅぎょうの ふくしゅう・ノートの しゃしん）。ここから 出す" },
         { key: "today", label: "今日の教材", note: "その日に使う教材（プリント・スライド）がここに並ぶ" },
         { key: "drill", label: "問題", note: "ドリル・小テスト。問題バンクから出す" },
@@ -1011,6 +1017,7 @@
     teacher: {
       title: "先生", icon: "▶",
       items: [
+        { key: "class", nopf: 1, label: "毎コマの確認", note: "全員が出たか・出したかを毎コマ確認。出席は先生が決める。ACTION・態度もここで" },
         { key: "today", label: "今日の授業", note: "日次授業指示書（9ステップ）を1日1枚で表示" },
         { key: "materials", label: "教材", note: "その授業で配る教材の一覧" },
         { key: "report", label: "報告を送る", note: "生徒のこと・授業のこと・直してほしい所を書いて送る（Claudeが読んで、直すか代表に聞くか決める）" },
@@ -1051,7 +1058,8 @@
       fileWarning() +
       '<h1 class="pf-title">OUKA PLATFORM</h1>' +
       (!ONLINE || ONLINE.can.teacher ? '<div class="pf-top"><a class="btn" href="#/check">' +
-        (ONLINE && !ONLINE.can.check ? "提出状況（生徒）" : "代表の確認（誰がやっていないか）") + "</a></div>" : "") +
+        (ONLINE && !ONLINE.can.check ? "提出状況（生徒）" : "代表の確認（誰がやっていないか）") + "</a>" +
+        ' <a class="btn btn-primary" href="#/teacher/class">毎コマの確認（出席）</a></div>' : "") +
       (LESSONS ? fieldPicker() : "") +
       '<div class="pf-grid">' +
       (ONLINE ? (ONLINE.can.interview
@@ -1354,8 +1362,8 @@
       '<span class="media-meta">' + esc(m.org) + "　／　" + esc(m.lang) + "</span></a>";
   }
   var LIVE = { "student/interview": 1, "student/kana": 1, "student/kaki": 1, "teacher/guide": 1, "teacher/assign": 1, "nepali/learn": 1, "nepali/home": 1, "nepali/words": 1, "nepali/quiz": 1, "nepali/kaki": 1, "nepali/nazoru": 1, "student/start": 1, "student/ai": 1, "teacher/report": 1, "teacher/today": 1, "teacher/materials": 1, "student/today": 1, "student/drill": 1, "student/more": 1, "student/kaigo": 1, "student/kensetsu": 1, "student/homework": 1,
-    "student/media": 1, "student/emergency": 1, "student/kotoba": 1, "student/submit": 1, "student/speak": 1, "teacher/inbox": 1,
-    "teacher/study": 1, "student/study": 1, "student/history": 1, "teacher/grade": 1, "teacher/photos": 1, "teacher/voices": 1, "teacher/nepali": 1, "nepali/qa": 1, "nepali/check": 1, "nepali/practice": 1, "student/folder": 1, "student/manners": 1, "student/mannersitem": 1, "nepali/folder": 1, "nepali/pack": 1, "nepali/ask": 1, "teacher/nepali_qa": 1, "teacher/nepali_answer": 1 };
+    "student/class": 1, "teacher/class": 1, "student/media": 1, "student/emergency": 1, "student/kotoba": 1, "student/submit": 1, "student/speak": 1, "teacher/inbox": 1,
+    "teacher/study": 1, "student/study": 1, "student/history": 1, "teacher/grade": 1, "teacher/photos": 1, "teacher/voices": 1, "teacher/nepali": 1, "nepali/qa": 1, "nepali/check": 1, "nepali/practice": 1, "nepali/ecard": 1, "student/ecard": 1, "student/folder": 1, "student/manners": 1, "student/mannersitem": 1, "nepali/folder": 1, "nepali/pack": 1, "nepali/ask": 1, "teacher/nepali_qa": 1, "teacher/nepali_answer": 1 };
   var MAT_BASE = "materials/";
 
   function dayCount() { return LESSONS ? LESSONS.days.length : 0; }
@@ -2844,6 +2852,175 @@
       '<div class="start-btns"><a class="btn btn-primary btn-xl" href="#/student/homework">今日の宿題へ</a></div></section>';
   }
 
+  /* ---------- 出席と 終わりの5分（2026-12-09 代表「毎授業、全員出たか 先生が毎日確認できるように」・試作） ----------
+   * 生徒＝朝「出席」を押す／各コマの終わり5分で 1文＋ノートの写真。
+   * 先生＝毎コマ「確認した」を押す（出席は 先生が 出/遅/欠 を決める＝生徒が押しただけでは確定しない）。
+   * ACTION（実行）と態度は 毎日の記録表（教材_第1期/34）と同じ ◎○△×。月〜木の ACTION を足すと 実行20点。
+   * ★AIは 数えて知らせるだけ。点・Levelは 決めない。★空欄は「やった」にしない。 */
+  var CL_KEY = "ouka_class_v1", CT_KEY = "ouka_class_t_v1";
+  var CL_PERIODS = [
+    { n: 1, l: "① 128日", t: "10:15〜11:00", end: "11:00" },
+    { n: 2, l: "② みんなの日本語", t: "11:10〜12:00", end: "12:00" },
+    { n: 3, l: "③ 体で覚える・分野", t: "13:00〜13:45", end: "13:45" },
+    { n: 4, l: "④ 文化とメディア", t: "13:45〜14:30", end: "14:30" },
+    { n: 5, l: "⑤ 会話・作文", t: "14:40〜15:20", end: "15:20" },
+    { n: 6, l: "⑥ 発表＋テスト", t: "15:20〜15:50", end: "15:50" }
+  ];
+  var CL_DATE = "";   /* 先生が見ている日（空＝今日） */
+  function clAll() { return readJSON(CL_KEY, {}); }
+  function clGet(date, name) { return clAll()[date + "|" + String(name || "").trim()] || null; }
+  function clPut(date, name, fn) {
+    var all = clAll(), k = date + "|" + String(name).trim();
+    var r = all[k] || { student: String(name).trim(), date: date, att: "", per: {} };
+    fn(r); r.saved_at = new Date().toISOString(); all[k] = r; writeJSON(CL_KEY, all);
+  }
+  function ctAll() { return readJSON(CT_KEY, {}); }
+  function ctGet(date) { return ctAll()[date] || { date: date, att: {}, act: {}, tai: {}, memo: {}, done: {} }; }
+  function ctPut(date, fn) { var all = ctAll(), r = ctGet(date); fn(r); r.saved_at = new Date().toISOString(); all[date] = r; writeJSON(CT_KEY, all); }
+  function clNo(date, p) { return parseInt(date.replace(/-/g, ""), 10) * 10 + p; }   /* 写真の箱の番号 */
+  function clHM(iso) { return iso ? String(new Date(iso).toTimeString()).slice(0, 5) : ""; }
+  function clNowHM() { return new Date().toTimeString().slice(0, 5); }
+  function clWeekDays(date) {   /* その週の 月〜金 */
+    var d = new Date(date + "T00:00:00"), wd = (d.getDay() + 6) % 7, out = [];
+    for (var i = 0; i < 5; i++) { var x = new Date(d); x.setDate(d.getDate() - wd + i);
+      out.push(x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2)); }
+    return out;
+  }
+  var CL_ACT_PT = { "◎": 5, "○": 4, "△": 3, "×": 0 };
+  function clJikko(date, name) {   /* 月〜木の ACTION を足す＝実行（20点）。空欄は0点・何日つけたかも返す */
+    var days = clWeekDays(date).slice(0, 4), pt = 0, n = 0;
+    days.forEach(function (d) { var m = (ctGet(d).act || {})[name]; if (m) { n++; pt += CL_ACT_PT[m] || 0; } });
+    return { pt: pt, n: n };
+  }
+  function clNames(date) {
+    var names = gradeNames().slice(), add = function (n) { n = String(n || "").trim(); if (n && names.indexOf(n) < 0) names.push(n); };
+    Object.keys(clAll()).forEach(function (k) { if (k.indexOf(date + "|") === 0) add(clAll()[k].student); });
+    return names.sort();
+  }
+
+  /* 生徒：きょうの じゅぎょう（出席＋終わりの5分） */
+  function renderStudentClass() {
+    var name = studentName(), date = today(), r = name ? clGet(date, name) : null, ct = ctGet(date);
+    headName.textContent = "生徒／きょうの じゅぎょう";
+    var tAtt = name ? ct.att[name] : "";
+    var html = '<section class="lesson cl"><div class="lesson-head"><h1>きょうの じゅぎょう ／ <span class="ne">आजको कक्षा</span></h1>' +
+      '<p class="muted">' + esc(date) + "</p></div>" +
+      (name ? "" : '<div class="warn">なまえを いれてください ／ <span class="ne">नाम लेख्नुहोस्</span>' +
+        '<input id="clName" class="ts-in" placeholder="SITA RAI"></div>') +
+      '<div class="cl-att">' + (!name ? "" : r && r.att
+        ? '<div class="cl-ok">✓ しゅっせき を おしました ' + esc(clHM(r.att)) + '<br><span class="muted small">' +
+          (tAtt ? "せんせいの かくにん：<b>" + esc(tAtt) + "</b>" : "せんせいの かくにんを まっています") + "</span></div>"
+        : '<button class="btn btn-primary btn-xl" data-act="cl-att">✋ しゅっせき します ／ <span class="ne">उपस्थित</span></button>') + "</div>";
+    if (name) html += CL_PERIODS.map(function (p) {
+      var pr = (r && r.per && r.per[p.n]) || {}, done = !!pr.at;
+      return '<div class="hw-item cl-per' + (done ? " cl-fin" : "") + '"><div class="hw-q">' + esc(p.l) + '　<span class="muted small">' + esc(p.t) + "</span>" +
+        (done ? '　<span class="chip st-完了">できた ' + esc(clHM(pr.at)) + "</span>" : "") + "</div>" +
+        '<div class="small">おわりの 5ふん：きょう ならった ことばで 1ぶん かく ／ <span class="ne">आज सिकेको शब्दले १ वाक्य</span></div>' +
+        '<textarea class="ts-in cl-txt" data-p="' + p.n + '" rows="2" placeholder="きょう、○○を ならいました。">' + esc(pr.text || "") + "</textarea>" +
+        photoBox("cls", clNo(date, p.n), p.n, p.l, false) +
+        '<div class="start-btns"><button class="btn' + (done ? "" : " btn-primary") + '" data-act="cl-done" data-p="' + p.n + '">' +
+        (done ? "なおして もういちど だす" : "できた ／ <span class='ne'>भयो</span>") + "</button></div></div>";
+    }).join("");
+    html += '<p class="muted small">しゃしんは ノートや プリント（さくぶん・ワークシート）を とります。</p></section>';
+    view.innerHTML = html;
+    var nm = document.getElementById("clName");
+    if (nm) nm.addEventListener("change", function () { setStudentName(nm.value); render(); });
+    if (ONLINE && ONLINE.afterRender) ONLINE.afterRender(view);
+    if (name) CL_PERIODS.forEach(function (p) { photoFill("cls", clNo(date, p.n)); });
+  }
+
+  /* 先生：毎コマの確認 */
+  function renderTeacherClass() {
+    var date = CL_DATE || today(), isToday = date === today(), ct = ctGet(date), names = clNames(date), tn = teacherName(), now = clNowHM();
+    headName.textContent = "先生／毎コマの確認";
+    var recs = {}; names.forEach(function (n) { recs[n] = clGet(date, n) || { per: {} }; });
+    var cnt = function (p) { return names.filter(function (n) { return recs[n].per && recs[n].per[p] && recs[n].per[p].at; }).length; };
+    var present = names.filter(function (n) { return ct.att[n] === "出" || ct.att[n] === "遅"; }).length;
+    var late = function (p) { return isToday ? now > p.end : date < today(); };
+    var head = '<div class="cl-bar">' +
+      '<button class="btn btn-sm" data-act="cl-day" data-d="-1">← 前の日</button> <b>' + esc(date) + "</b> " +
+      (isToday ? '<span class="chip st-完了">今日</span>' : '<button class="btn btn-sm" data-act="cl-day" data-d="0">今日へ</button>') +
+      ' <button class="btn btn-sm" data-act="cl-day" data-d="1">次の日 →</button>' +
+      '　先生：<input id="clT" class="ts-in" style="width:9em" value="' + esc(tn) + '" placeholder="MADHU"></div>';
+    /* そのコマを 確認したか（先生が押す）。終わりの時刻を過ぎて 未確認なら 赤 */
+    var doneRow = '<div class="cl-done-row">' + [{ n: 0, l: "朝 出席", end: "10:15" }].concat(CL_PERIODS).map(function (p) {
+      var d = ct.done[p.n];
+      return '<div class="cl-dbox' + (d ? " ok" : late(p) ? " ng" : "") + '"><b>' + esc(p.l) + "</b><br>" +
+        (d ? "✓ " + esc(d.who) + " " + esc(clHM(d.at)) : (late(p) ? "<b>未確認</b><br>" : "") +
+          '<button class="btn btn-sm btn-primary" data-act="cl-confirm" data-p="' + p.n + '">確認した</button>') +
+        (p.n ? '<div class="small">出した ' + cnt(p.n) + " / " + names.length + "</div>" : '<div class="small">出席 ' + present + " / " + names.length + "</div>") + "</div>";
+    }).join("") + "</div>";
+    var table = names.length ? '<div class="cl-scroll"><table class="rtable cl-t"><thead><tr><th>名前</th><th>本人が押した</th><th>出席<br><span class="small">押して決める</span></th>' +
+      CL_PERIODS.map(function (p) { return "<th>" + esc(p.l.slice(0, 1)) + "</th>"; }).join("") +
+      "<th>ACTION<br><span class='small'>◎○△×</span></th><th>態度</th><th>今週の実行</th><th>△×のメモ（事実だけ）</th></tr></thead><tbody>" +
+      names.map(function (n) {
+        var r = recs[n], jk = clJikko(date, n);
+        return "<tr><td class='nm'>" + esc(n) + "</td><td>" + (r.att ? "✋ " + esc(clHM(r.att)) : "—") + "</td>" +
+          '<td><button class="btn btn-sm cl-mark m-' + esc(ct.att[n] || "none") + '" data-act="cl-mark" data-k="att" data-n="' + esc(n) + '">' + esc(ct.att[n] || "　") + "</button></td>" +
+          CL_PERIODS.map(function (p) { var pr = r.per && r.per[p.n];
+            return "<td>" + (pr && pr.at ? '<span class="cl-y" title="' + esc(pr.text || "") + '">✓</span>' : '<span class="cl-n">—</span>') + "</td>"; }).join("") +
+          '<td><button class="btn btn-sm cl-mark" data-act="cl-mark" data-k="act" data-n="' + esc(n) + '">' + esc(ct.act[n] || "　") + "</button></td>" +
+          '<td><button class="btn btn-sm cl-mark" data-act="cl-mark" data-k="tai" data-n="' + esc(n) + '">' + esc(ct.tai[n] || "　") + "</button></td>" +
+          "<td class='num'>" + jk.pt + " / 20" + (jk.n < 4 ? '<br><span class="small muted">' + jk.n + "日分</span>" : "") + "</td>" +
+          '<td><input class="ts-in cl-memo" data-n="' + esc(n) + '" value="' + esc(ct.memo[n] || "") + '"></td></tr>';
+      }).join("") + "</tbody></table></div>"
+      : '<div class="warn">生徒の名前がありません。「代表の確認」の名簿に入れると、ここに並びます。</div>';
+    /* まだの人（今のコマ） */
+    var cur = CL_PERIODS.filter(function (p) { return !isToday || now >= p.t.slice(0, 5); }).slice(-1)[0];
+    var mada = cur ? names.filter(function (n) { return !(recs[n].per && recs[n].per[cur.n] && recs[n].per[cur.n].at) && ct.att[n] !== "欠"; }) : [];
+    var week = clWeekDays(date).map(function (d) { var c = ctGet(d);
+      var k = [0].concat(CL_PERIODS.map(function (p) { return p.n; })).filter(function (n) { return c.done[n]; }).length;
+      return "<td" + (d === date ? ' class="cl-cur"' : "") + ">" + esc(d.slice(5)) + "<br><b>" + k + " / 7</b></td>"; }).join("");
+    view.innerHTML = '<section class="lesson cl"><div class="lesson-head"><h1>毎コマの確認</h1>' +
+      '<p class="muted small">コマが終わったら「確認した」を押す。<b>出席は 先生が 出／遅／欠 を押して決める</b>（生徒が押しただけでは決まらない）。<b>空欄は「やった」にしない。</b>点と記録は本人に言わない（月曜の朝礼）。</p></div>' +
+      head + '<div class="cl-btns"><button class="btn" data-act="cl-allin">本人が押した人を まとめて「出」にする</button></div>' + doneRow +
+      (cur && mada.length ? '<div class="warn"><b>' + esc(cur.l) + " まだ出していない人（" + mada.length + "人）</b>：" + mada.map(esc).join("、") + "</div>" : "") +
+      table +
+      '<h2 class="hw-h">この週、先生が確認したコマ（朝の出席＋6コマ＝7）</h2><table class="rtable"><tr>' + week + "</tr></table>" +
+      '<p class="muted small">ACTION：◎5 ○4 △3 ×0 → 月〜木を足して実行20点（毎日の記録表と同じ）。態度は点にしない＝観察4項目の材料。' +
+      "<br>★試作：記録は この端末の中だけ。生徒のスマホから 先生の画面に届くのは オンライン版に入れてから。</p></section>";
+    var t = document.getElementById("clT");
+    if (t) t.addEventListener("change", function () { setTeacherName(t.value); render(); });
+    Array.prototype.forEach.call(document.querySelectorAll(".cl-memo"), function (el) {
+      el.addEventListener("change", function () { var n = el.getAttribute("data-n"); ctPut(date, function (c) { c.memo[n] = el.value.slice(0, 120); }); toast("メモを保存しました"); });
+    });
+  }
+  var CL_CYCLE = { att: ["", "出", "遅", "欠"], act: ["", "◎", "○", "△", "×"], tai: ["", "◎", "○", "△", "×"] };
+  function clAct(act, el) {
+    var date = CL_DATE || today();
+    if (act === "cl-att") { var nm = studentName(); if (!nm) return true; clPut(today(), nm, function (r) { if (!r.att) r.att = new Date().toISOString(); }); toast("しゅっせき を おしました"); render(); return true; }
+    if (act === "cl-done") {
+      var p = el.getAttribute("data-p"), ta = document.querySelector('.cl-txt[data-p="' + p + '"]'), txt = ta ? ta.value.trim() : "";
+      var box = document.querySelector('.ph-box[data-scope="cls"][data-no="' + clNo(today(), +p) + '"]'), hasPh = box && box.querySelector(".ph-th");
+      if (!txt && !hasPh) { toast("1ぶん かくか、しゃしんを とってください"); return true; }
+      clPut(today(), studentName(), function (r) { r.per = r.per || {}; r.per[p] = { text: txt.slice(0, 200), photo: !!hasPh, at: new Date().toISOString() }; });
+      toast("できた！"); render(); return true;
+    }
+    if (act === "cl-day") {
+      var d = +el.getAttribute("data-d");
+      if (!d) CL_DATE = ""; else { var x = new Date((CL_DATE || today()) + "T00:00:00"); x.setDate(x.getDate() + d);
+        CL_DATE = x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); }
+      render(); return true;
+    }
+    if (act === "cl-mark") {
+      var k = el.getAttribute("data-k"), n = el.getAttribute("data-n"), cy = CL_CYCLE[k];
+      ctPut(date, function (c) { var i = cy.indexOf(c[k][n] || ""); c[k][n] = cy[(i + 1) % cy.length]; });
+      render(); return true;
+    }
+    if (act === "cl-allin") {
+      var c0 = 0; ctPut(date, function (c) { clNames(date).forEach(function (n) { var r = clGet(date, n); if (r && r.att && !c.att[n]) { c.att[n] = "出"; c0++; } }); });
+      toast(c0 + "人を「出」にしました"); render(); return true;
+    }
+    if (act === "cl-confirm") {
+      if (!teacherName()) { toast("先に先生の名前を入れてください"); return true; }
+      var pn = el.getAttribute("data-p");
+      if (pn === "0") { var un = clNames(date).filter(function (n) { return !ctGet(date).att[n]; }); if (un.length) { toast("出席が決まっていない人がいます：" + un.join("、")); return true; } }
+      ctPut(date, function (c) { c.done[pn] = { who: teacherName(), at: new Date().toISOString() }; });
+      toast("確認しました"); render(); return true;
+    }
+    return false;
+  }
+
   /* 先生：採点（週次ふるい・金曜）＝評価シート26と同じ形 */
   function renderTeacherGrade() {
     var r = route();
@@ -4045,12 +4222,36 @@ function aiSegHtml(seg, en) {
     nhBind('[data-nh="rand"]', function () { NHP.w = Math.floor(Math.random() * p.words.length); renderNepaliPack(k); });
     nhSay(b.ne);
   }
+  /* 絵カード（2026-12-22）＝絵（文字なし）＋ネパール語＋日本語。ネパール語は草案（マドゥ先生の確認前）。絵は ウルドゥー語アプリと 共通 */
+  var NEC = { cat: "", quiz: false };
+  function renderNepaliEcard(student) {
+    if (student !== undefined) NEC.student = !!student; student = NEC.student;
+    if (!student) aiUse("ne");
+    var top = function (t) { return student ? '<div class="nh-top"><a class="btn btn-sm" href="#/student/start">← ホーム</a><b>' + t + "</b></div>" : nhTop(t); };
+    headName.textContent = "絵カード";
+    var all = window.OUKA_ECARD || [];
+    if (!all.length) { view.innerHTML = '<section class="lesson nh">' + top("🖼 絵カード") + '<p class="muted">まだ 中身が ありません。</p></section>'; return; }
+    var cats = []; all.forEach(function (c) { if (cats.indexOf(c.cat) < 0) cats.push(c.cat); });
+    var list = all.filter(function (c) { return !NEC.cat || c.cat === NEC.cat; });
+    var btn = function (v, t) { return '<button class="btn btn-sm' + (NEC.cat === v ? " btn-primary" : "") + '" data-ec="' + esc(v) + '">' + esc(t) + "</button>"; };
+    view.innerHTML = '<section class="lesson nh">' + top("🖼 絵カード") +
+      '<p class="muted small">' + (student ? "絵を 見て 日本語を 言ってみよう。押すと 答えが 出ます。" : "絵を 見て ネパール語を 言ってみよう。押すと 答えが 出ます。（ネパール語は 草案＝先生の 確認前）") + "</p>" +
+      '<div class="nh-chars">' + btn("", "ぜんぶ") + cats.map(function (c) { return btn(c, c); }).join("") + "</div>" +
+      '<label class="muted small"><input type="checkbox" id="necQuiz"' + (NEC.quiz ? " checked" : "") + '> 答えを かくす（クイズ）</label>' +
+      '<div class="cand-grid">' + list.map(function (c, i) {
+        return '<button class="cand nh-row nec" data-i="' + i + '"><img src="' + esc(c.img) + '" alt="" style="width:96px;height:96px;object-fit:contain">' +
+          '<span class="cand-name nec-ans" style="' + (NEC.quiz ? "visibility:hidden" : "") + '"><b>' + (student ? rb(c.k || c.y) : esc(c.ne)) + '</b><span class="nh-sub">' + (student ? (c.k && c.y !== c.k ? esc(c.y) + " ／ " : "") + esc(c.ne) + " ／ " + esc(c.en) : esc(c.k || c.y) + (c.k && c.y !== c.k ? "（" + esc(c.y) + "）" : "") + " ／ " + esc(c.en)) + "</span></span></button>";
+      }).join("") + "</div></section>";
+    nhBind("[data-ec]", function (el) { NEC.cat = el.getAttribute("data-ec"); renderNepaliEcard(NEC.student); });
+    var q = document.getElementById("necQuiz"); if (q) q.addEventListener("change", function () { NEC.quiz = q.checked; renderNepaliEcard(NEC.student); });
+    nhBind(".nec", function (el) { var s = el.querySelector(".nec-ans"); s.style.visibility = s.style.visibility === "hidden" ? "visible" : "hidden"; });
+  }
   /* ネパール語ホームの「フォルダ」＝押すと 中の項目が 一覧で出る（日本語の「生徒・学習」と同じ形） */
   function renderNepaliFolder(which) {
     aiUse("ne");
     var F = {
       practice: { title: "練習", items: [["🃏", "ことばカード", "自分で・とばせる", "#/nepali/words"], ["❓", "クイズ", "聞いて えらぶ", "#/nepali/quiz"],
-        ["✏️", "書き順", "1画ずつ 見る", "#/nepali/kaki"], ["👆", "指で なぞる", "書いて おぼえる", "#/nepali/nazoru"]] },
+        ["🖼", "絵カード", "絵を 見て ことばを おぼえる", "#/nepali/ecard"], ["✏️", "書き順", "1画ずつ 見る", "#/nepali/kaki"], ["👆", "指で なぞる", "書いて おぼえる", "#/nepali/nazoru"]] },
       ask: { title: "先生に 聞く・意見", items: [["💬", "質問と答え", "わからない所を きく", "#/nepali/qa"], ["🙋", "意見を 送る", "わかった・わかりにくい", "", "fb-open"]] }
     }[which];
     headName.textContent = F.title;
@@ -5196,6 +5397,7 @@ function aiSegHtml(seg, en) {
         card("speak", "🎙️", "#/student/speak", "") +
         card("photo", "📷", "#/student/submit", "") +
         card("record", "📈", "#/student/history", "") +
+        '<a class="beg-card" href="#/student/ecard"><span class="beg-ic">🖼</span><span class="beg-w"><span class="bw-main">絵カード</span><span class="bw-sub ne">चित्र कार्ड</span></span></a>' +
         '<a class="beg-card" href="#/student/kotoba"><span class="beg-ic">🔊</span><span class="beg-w"><span class="bw-main">ことば帳</span><span class="bw-sub ne">शब्द पुस्तिका</span></span></a>' +
         card("help", "🆘", "#/student/emergency", "") +
       "</div>" +
@@ -5772,6 +5974,8 @@ function aiSegHtml(seg, en) {
     if (k === "student/kotoba") return renderKotoba();
     if (k === "student/submit") return renderStudentSubmit();
     if (k === "student/history") return renderStudentHistory();
+    if (k === "student/class") return renderStudentClass();
+    if (k === "teacher/class") return renderTeacherClass();
     if (k === "teacher/grade") return renderTeacherGrade();
     if (k === "student/speak") return renderStudentSpeak(n);
     if (k === "teacher/inbox") return renderTeacherInbox(n);
@@ -5794,6 +5998,8 @@ function aiSegHtml(seg, en) {
     if (k === "nepali/practice") return renderNepaliFolder("practice");
     if (k === "nepali/ask") return renderNepaliFolder("ask");
     if (k === "nepali/words") return renderNepaliWords();
+    if (k === "nepali/ecard") return renderNepaliEcard(false);
+    if (k === "student/ecard") return renderNepaliEcard(true);
     if (k === "nepali/quiz") return renderNepaliQuiz();
     if (k === "nepali/kaki") return renderNepaliKaki();
     if (k === "nepali/nazoru") return renderNepaliNazoru();
@@ -6200,7 +6406,7 @@ function aiSegHtml(seg, en) {
     var btns;
     if (st === "未実施") {
       btns = '<button class="btn btn-primary btn-xl" id="startBtn" data-act="start" data-mode="full">面接を開始する（全' + questionsFor(c, "full").length + "問）</button>" +
-        '<button class="btn btn-xl" id="startShortBtn" data-act="start" data-mode="short">短縮版で開始（' + questionsFor(c, "short").length + "問）</button>";
+        (c.no_common ? "" : '<button class="btn btn-xl" id="startShortBtn" data-act="start" data-mode="short">短縮版で開始（' + questionsFor(c, "short").length + "問）</button>");
     } else if (st === "面接中") {
       btns = '<a class="btn btn-primary btn-xl" id="startBtn" href="' + cHash(c) + "/q/" + (resumeIdx + 1) + '">続きから再開（Q' + (resumeIdx + 1) + "）</a>" +
         '<a class="btn btn-xl" href="' + cHash(c) + '/q/1">Q1から見直す</a>' +
@@ -6217,7 +6423,7 @@ function aiSegHtml(seg, en) {
       '<table class="profile">' +
       row("候補者番号", c.candidate_id) + row("職種", c.job) + row("日本語資格", c.japanese_cert) +
       row("SSW資格", c.ssw_cert) + row("主な職歴", c.work_history) +
-      row("面接質問数", (st === "未実施" ? questionsFor(c, "full").length + "問（短縮版 " + questionsFor(c, "short").length + "問）"
+      row("面接質問数", (st === "未実施" ? questionsFor(c, "full").length + "問" + (c.no_common ? "" : "（短縮版 " + questionsFor(c, "short").length + "問）")
         : qs.length + "問" + (modeOf(c) === "short" ? "・短縮版" : "") + "（採点済み " + s.answered + "問" + (s.skipped ? "・飛ばし " + s.skipped + "問" : "") + "）")) +
       "</table>" +
       '<p class="muted small">資格・職歴は履歴書の記載です（原本は未確認）。</p>' +
@@ -6250,6 +6456,7 @@ function aiSegHtml(seg, en) {
       '<span class="q-done">採点済み ' + s.answered + " / " + qs.length + (s.skipped ? "・飛ばし " + s.skipped : "") + "</span></div>" +
       '<div class="progress"><i style="width:' + Math.round((n / qs.length) * 100) + '%"></i></div>' +
       '<div class="q-text" id="qText">' + esc(q.text) + "</div>" +
+      (q.hint ? '<details class="q-hint" id="qHint"><summary>見るポイント（面接官用）</summary><p>' + esc(q.hint) + "</p></details>" : "") +
       '<div class="scores" role="group" aria-label="採点">' +
       [1, 2, 3, 4, 5].map(function (v) {
         var g = SCORE_GUIDE[5 - v];
@@ -6612,6 +6819,7 @@ function aiSegHtml(seg, en) {
       var wr = quiz.ids.filter(function (id) { return quiz.picked[id] !== LESSONS.problems[id].answer; });
       if (wr.length) { quiz = { day: quiz.day, ids: wr, idx: 0, picked: {}, retry: true, extra: quiz.extra, key: quiz.key }; render(); }
     }
+    else if (/^cl-/.test(act) && clAct(act, el)) { /* 出席と 終わりの5分 */ }
     else if (/^hw-/.test(act) && hwAct(act, el)) { /* 宿題の中の操作 */ }
     else if (/^ai-/.test(act) && aiAct(act, el)) { /* AIの授業の中の操作 */ }
     else if (/^kn-/.test(act) && kanaAct(act, el)) { /* あいうえお（声で）の操作 */ }

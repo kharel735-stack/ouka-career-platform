@@ -62,3 +62,16 @@ footer{text-align:center;font-size:10.5px;color:#999;padding:16px}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .n2st{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px}
 .n2st h3{font-size:14.5px;margin-bottom:4px}.n2st p{font-size:13px;line-height:1.7}
+
+.plantbl{border-collapse:collapse;font-size:13px;min-width:640px}.plantbl th,.plantbl td{border:1px solid #ddd;padding:6px 8px;vertical-align:top;text-align:left}.plantbl th{background:#f6eef0}.plantbl tr.wdone td{background:#eef8ee}
+/* ふりがな（上に）：どの場所でも読みやすいように */
+ruby{ruby-position:over}
+rt{font-size:.5em;color:inherit;opacity:.75;font-weight:500;line-height:1}
+.card p,.card li,.pp p,.n2st p,.scenenote,.note,.plantbl td{line-height:2.1}
+
+.ecgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.eccard{border:2px solid #e88aa6;border-radius:12px;background:#fff5f8;padding:8px;text-align:center;cursor:pointer}
+.eccard img{width:100%;max-width:130px;height:110px;object-fit:contain}
+.ecj{font-size:22px;font-weight:700;line-height:1.6}.ecj rt{font-size:9px;font-weight:400}.ecr{font-size:11px;color:#666}
+.ecu{font-family:"Geeza Pro",sans-serif;font-size:18px;margin-top:2px}.eccard.hide .ecj,.eccard.hide .ecs{visibility:hidden}
+.ecc{border:1px solid #e88aa6;background:#fff;border-radius:16px;padding:4px 10px;font-size:13px;cursor:pointer}.ecc.on{background:#e88aa6;color:#fff}

@@ -4,5 +4,5 @@ window.OUKA_ONLINE_CONFIG = {
   clerkPublishableKey: "pk_live_Y2xlcmsuYWJhcy1nbG9iYWxncm91cC5jb20k",
   ivLayerUrl: "https://zolhsqgmgrdjbkeywrnx.supabase.co/functions/v1/iv"
 };
-window.OUKA_ONLINE_CONFIG.appVersion = "9924e0c212";
-window.OUKA_ONLINE_CONFIG.build = "b39e12ec7c";
+window.OUKA_ONLINE_CONFIG.appVersion = "b5538653bf";
+window.OUKA_ONLINE_CONFIG.build = "83503457ed";
