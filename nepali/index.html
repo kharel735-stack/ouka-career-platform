@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>さくら先生の ネパール語</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#12294B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ネパール語">
@@ -61,7 +62,7 @@
 <script src="data/fields.js?v=0175ae1c78"></script>
 <script src="data/videos.js?v=4d2ab10dc3"></script>
 <script src="data/emergency.js?v=e7b8ad89a4"></script>
-<script src="data/kotoba.js?v=09d3ca6587"></script>
+<script src="data/kotoba.js?v=d99f6b8d9d"></script>
 <script src="data/kotoba_ui.js?v=59906a5008"></script>
 <script src="data/ecard.js?v=56f27d2175"></script>
 <script src="data/qr.js?v=60a60243b5"></script>
@@ -76,5 +77,6 @@
 <script src="config.js?v=31e76df172"></script>
 <script src="auth.js?v=68b5adfa8e"></script>
 <script src="online.js?v=4f4f7b57de"></script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });</script>
 </body>
 </html>
