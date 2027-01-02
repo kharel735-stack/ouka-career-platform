@@ -7,6 +7,10 @@
 <title>桜花 ウルドゥー語⇄日本語 アプリ</title>
 <link rel="stylesheet" href="style.css?v=60b49cdc">
 <link rel="stylesheet" href="online.css?v=60b49cdc">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#12294B">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <div id="login"><div class="box"><h2>桜花 日本語アプリ</h2><p>ユーザー名とパスワードを入れてください。<br>نام اور پاس ورڈ درج کریں</p><input id="lgUser" autocomplete="username" autocapitalize="none" placeholder="ユーザー名 / Username"><input id="lgPass" type="password" autocomplete="current-password" placeholder="パスワード / Password"><button id="lgBtn">入る</button><div id="lgMsg"></div></div></div>
@@ -158,5 +162,6 @@
 <script src="online.js?v=60b49cdc"></script>
 <script src="voice.js?v=60b49cdc"></script>
 <script src="app.js?v=60b49cdc"></script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });</script>
 </body>
 </html>

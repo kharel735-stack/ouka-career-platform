@@ -7,6 +7,10 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="stylesheet" href="style.css?v=d3233c4a55">
 <link rel="stylesheet" href="online.css?v=397da3987f">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#12294B">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body data-screen="home">
 <!-- ログイン（本番 /app/ と同じ Clerk のアカウント。パスワードはどこにも保存しない） -->
@@ -64,5 +68,6 @@
 <script src="config.js?v=31e76df172"></script>
 <script src="auth.js?v=68b5adfa8e"></script>
 <script src="online.js?v=4f4f7b57de"></script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });</script>
 </body>
 </html>
